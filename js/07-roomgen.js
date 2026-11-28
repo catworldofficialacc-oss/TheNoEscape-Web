@@ -53,15 +53,17 @@ const META_KEY="doors3d_meta_v1",SESS_KEY="doors3d_session_v1_";
 function rollAdminCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<7;i++)s+=a[(Math.random()*a.length)|0];return s}
 // One hidden master gate for every secret tool. Spaces and dashes are ignored when entered.
 let secretUnlocked=false;
-const TOUCH_LAYOUT_VERSION=2;
+const TOUCH_LAYOUT_VERSION=3;
 const SMALL_LAYOUT_W=900;
-const DEFAULT_TOUCH_LAYOUT={joystick:{left:55.82421875,bottom:141.28125,w:181.83203125,h:172.55078125},E:{right:95.83203125,bottom:135.12109375,w:159.6875,h:159.12890625},LIGHT:{right:247.40625,bottom:79.15625,w:79.453125,h:80.453125},look:{right:1.203125,top:-3.07421875,w:48,h:100,pct:true}};
+function hasTouchInput(){return document.documentElement.classList.contains("touch")||matchMedia("(pointer: coarse)").matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)}
+function syncTouchMode(){document.documentElement.classList.toggle("touch",hasTouchInput()||mobileControls)}
+const DEFAULT_TOUCH_LAYOUT={joystick:{left:55.82421875,bottom:141.28125,w:181.83203125,h:172.55078125},E:{right:95.83203125,bottom:135.12109375,w:159.6875,h:159.12890625},LIGHT:{right:247.40625,bottom:79.15625,w:79.453125,h:80.453125},SPRINT:{left:55.82421875,bottom:338.83203125,w:79.453125,h:80.453125},CROUCH:{right:95.83203125,bottom:310.24921875,w:79.453125,h:80.453125},look:{right:1.203125,top:-3.07421875,w:48,h:100,pct:true}};
 function responsiveTouchLayout(){
   const W=Math.max(280,innerWidth),bottom=clamp(innerHeight*.11,58,92);
-  const jw=clamp(W*.30,100,132),lw=clamp(W*.17,54,72),gap=10;
-  return {joystick:{left:16,bottom,w:jw,h:jw},E:{right:16,bottom,w:jw,h:jw},LIGHT:{right:16+jw+gap,bottom:bottom+14,w:lw,h:lw},look:{right:0,top:0,w:48,h:100,pct:true}};
+  const jw=clamp(W*.30,86,132),lw=clamp(W*.16,46,72),gap=8;
+  return {joystick:{left:16,bottom,w:jw,h:jw},E:{right:16,bottom,w:jw,h:jw},LIGHT:{right:16+jw+gap,bottom:bottom+14,w:lw,h:lw},SPRINT:{left:16,bottom:bottom+jw+14,w:lw,h:lw},CROUCH:{right:16,bottom:bottom+jw+14,w:lw,h:lw},look:{right:0,top:0,w:48,h:100,pct:true}};
 }
-const LAYOUT_IDS={joystick:"joyBase",E:"tE",LIGHT:"tF",look:"touchLook"};
+const LAYOUT_IDS={joystick:"joyBase",E:"tE",LIGHT:"tF",SPRINT:"tSprint",CROUCH:"tCrouch",look:"touchLook"};
 let touchLayout=JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT)),layoutEdit=false;
 function normalizeLayout(x){
   const out=JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
@@ -93,12 +95,13 @@ try{
   const m=JSON.parse(localStorage.getItem(META_KEY)||"{}");
   coins=Math.max(0,+m.coins||0);slotsUnlocked=Math.max(3,+m.slots||3);
   brightness=clamp(+m.brightness||1,.3,3);volume=clamp(typeof m.volume==="number"?m.volume:1,0,1);flashColor=m.flashColor||"#5a6066";avatarGender=m.avatarGender==="female"?"female":"male";
-  playerName=cleanName(m.playerName);myName=playerName;mobileControls=!!m.mobileControls;movementLag=m.movementLag!==false;filmStaticOn=m.filmStatic===true;
+  playerName=cleanName(m.playerName);myName=playerName;mobileControls=hasTouchInput()||!!m.mobileControls;movementLag=m.movementLag!==false;filmStaticOn=m.filmStatic===true;
   aiProviderChoice=m.aiProvider||"groq";aiModel=typeof m.aiModel==="string"?m.aiModel:"";
   if(/^(llama-3\.3-70b-versatile|llama-3\.1-8b-instant|llama3-70b-8192|llama3-8b-8192)$/.test(aiModel))aiModel="";
   if(m.touchLayoutVersion===TOUCH_LAYOUT_VERSION&&m.touchLayout)touchLayout=normalizeLayout(m.touchLayout);
   else touchLayout=JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
 }catch(err){}
+syncTouchMode();
 function applySettings(){
   cfg.vis=brightness;masterGain.gain.value=volume;
   const c=new THREE.Color(flashColor);flashGreyMat.color.copy(c);flashDarkGreyMat.color.copy(c).multiplyScalar(.48);

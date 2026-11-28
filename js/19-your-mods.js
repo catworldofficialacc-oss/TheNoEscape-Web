@@ -556,6 +556,12 @@ function submitLibraryCode(){
   closeLibraryLock(true);
   say("The shape lock opens. Room 51 is unlocked.",3);
 }
+function toggleCrouch(){
+  if(!started||dead||intro.on||menuOn||paused||freeCam||replay||hidden)return;
+  crouching=!crouching;
+  say(crouching?"Crouched — your footsteps are silent.":"Standing — your footsteps can be heard.",1.7);
+  hud();
+}
 addEventListener("keydown",e=>{
   if(libLockOpen){
     e.preventDefault();e.stopPropagation();
@@ -566,11 +572,7 @@ addEventListener("keydown",e=>{
     return;
   }
   if(e.key!=="Control"||e.repeat||e.target.tagName==="INPUT")return;
-  if(!started||dead||intro.on||menuOn||paused||freeCam||replay||hidden)return;
-  e.preventDefault();
-  crouching=!crouching;
-  say(crouching?"Crouched — your footsteps are silent.":"Standing — your footsteps can be heard.",1.7);
-  hud();
+  e.preventDefault();toggleCrouch();
 },true);
 
 const _libGenerate=generate;

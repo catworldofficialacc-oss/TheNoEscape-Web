@@ -4,6 +4,11 @@ function joyReset(){
   joyId=null;keys.w=keys.a=keys.s=keys.d=false;
   const k=$("joyKnob");if(k)k.style.transform="translate(0px,0px)";
 }
+function syncTouchButtons(){
+  const c=$("tCrouch"),s=$("tSprint");
+  if(c)c.classList.toggle("on",!!crouching);
+  if(s)s.classList.toggle("on",!!keys.shift);
+}
 function joyMove(e){
   const dx=e.clientX-joyCX,dy=e.clientY-joyCY,max=46;
   const d=Math.hypot(dx,dy),s=d>max?max/d:1,x=dx*s,y=dy*s;
@@ -21,6 +26,15 @@ if($("joyBase")){
 }
 if($("tE"))$("tE").addEventListener("pointerdown",e=>{if(layoutEdit)return;e.preventDefault();if(!paused&&!menuOn&&!dead)interact()});
 if($("tF"))$("tF").addEventListener("pointerdown",e=>{if(layoutEdit)return;e.preventDefault();if(!paused&&!menuOn&&!dead)toggleFlash()});
+if($("tSprint")){
+  const b=$("tSprint");
+  b.addEventListener("pointerdown",e=>{
+    if(layoutEdit)return;e.preventDefault();keys.shift=true;syncTouchButtons();
+    try{b.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  for(const ev of ["pointerup","pointercancel","pointerleave"])b.addEventListener(ev,()=>{keys.shift=false;syncTouchButtons()});
+}
+if($("tCrouch"))$("tCrouch").addEventListener("pointerdown",e=>{if(layoutEdit)return;e.preventDefault();if(typeof toggleCrouch==="function")toggleCrouch();syncTouchButtons()});
 
 if($("touchLook")){
   $("touchLook").addEventListener("pointerdown",e=>{if(layoutEdit)return;e.preventDefault();touchLookId=e.pointerId;touchLookX=e.clientX;touchLookY=e.clientY;try{$("touchLook").setPointerCapture(e.pointerId)}catch(err){}});
@@ -82,7 +96,9 @@ function applyTouchUI(){
   lastTouchUIKey=key;
   const ui=$("touchUI");ui.style.display=on?"block":"none";ui.style.zIndex=layoutEdit?"31":"26";ui.classList.toggle("editing",!!layoutEdit);
   for(const k of Object.keys(LAYOUT_IDS)){const el=$(LAYOUT_IDS[k]);if(el)el.classList.toggle("editable",!!layoutEdit)}
+  syncTouchButtons();
 }
+addEventListener("resize",()=>{if(innerWidth<SMALL_LAYOUT_W&&!layoutEdit)applyTouchLayout()});
 if($("editDone"))$("editDone").addEventListener("pointerdown",e=>{
   if(!layoutEdit)return;e.preventDefault();layoutEdit=false;
   if($("editLayoutIn"))$("editLayoutIn").checked=false;applyTouchUI();saveMeta();

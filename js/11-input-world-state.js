@@ -3,7 +3,14 @@ function requestLock(){try{const p=canvas.requestPointerLock&&canvas.requestPoin
 function isLocked(){return document.pointerLockElement===canvas}
 document.addEventListener("pointerlockchange",()=>{
   document.body.classList.toggle("locked",isLocked());
-  $("hint").textContent=hidden?"HIDING — click to look a bit • E or move to leave":isLocked()?"":(replay?(replayCamFree?"O — replay panel • click — look • space/c — up/down • shift — fast • P — play/pause":"O — replay panel • click — replay • P — play/pause • esc — menu"):(freeCam?"click — look • space/c — up/down • shift — fast":(typeof socialLobby!=="undefined"&&socialLobby?"click — look • WASD — move • circle — join":"click — flashlight + lock • esc — menu")));
+  const touch=document.documentElement.classList.contains("touch");
+  let hint=touch?"JOYSTICK — move • SWIPE — look":"click — flashlight + lock • esc — menu";
+  if(typeof socialLobby!=="undefined"&&socialLobby)hint="click — look • WASD — move • circle — join";
+  if(freeCam)hint="click — look • space/c — up/down • shift — fast";
+  if(replay)hint=replayCamFree?"O — replay panel • click — look • space/c — up/down • shift — fast • P — play/pause":"O — replay panel • click — replay • P — play/pause • esc — menu";
+  if(isLocked())hint="";
+  if(hidden)hint=touch?"HIDING — tap E or move to leave":"HIDING — click to look a bit • E or move to leave";
+  $("hint").textContent=hint;
 });
 canvas.addEventListener("click",()=>{
   if(hidden){if(document.pointerLockElement!==canvas)requestLock();return}

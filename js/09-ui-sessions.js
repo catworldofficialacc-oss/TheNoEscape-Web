@@ -4,6 +4,7 @@ function hud(){
   $("stats").textContent="Room "+String(room).padStart(3,"0")+"  |  Gold "+gold+"  |  Coins "+coins+"  |  Keys: "+keyCount+"/"+keysNeed+"  |  Crucifix: "+(hasCross?"yes":"no")+"  |  Held: "+held+"  |  Flash: "+(flashOn&&flashCharge>0?"on":"off")+" ("+Math.round(flashCharge*100)+"%)"+(crouching?"  |  Crouch: ON":"")+(multiplayer?"  |  Players: "+(peers.size+1):"")+(onlineMode?"  |  World: "+mqttRoom:"");
   const db=$("darkBtn");if(db){db.textContent=darkRoom?"Dark: ON":"Dark: OFF";db.style.color=darkRoom?"#9ff":""}
   slotbar();
+  if(typeof syncTouchButtons==="function")syncTouchButtons();
 }
 function slotbar(){
   const el=$("slotbar");if(!el)return;
@@ -170,10 +171,11 @@ function saveSettings(){
   brightness=clamp(+$("brightIn").value||1,.3,3);
   volume=clamp(+$("volIn").value||0,0,1);
   flashColor=$("flashIn").value||"#5a6066";
-  mobileControls=!!$("mobileIn").checked;
+  mobileControls=!!$("mobileIn").checked||hasTouchInput();
+  syncTouchMode();
   movementLag=!!$("lagIn").checked;
   filmStaticOn=!!$("filmIn").checked;applyFilmStatic();
-  layoutEdit=!!$("editLayoutIn").checked;if(layoutEdit){mobileControls=true;$("mobileIn").checked=true}
+  layoutEdit=!!$("editLayoutIn").checked;if(layoutEdit){mobileControls=true;$("mobileIn").checked=true;syncTouchMode()}
   aiProviderChoice=$("aiProviderIn").value||"auto";
   aiModel=($("aiModelIn").value||"").trim();
   if($("aiIn").checked){
