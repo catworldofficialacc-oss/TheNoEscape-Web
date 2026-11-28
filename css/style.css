@@ -4,12 +4,8 @@ canvas{display:block}
 #hud{position:fixed;left:14px;top:12px;color:#ddd;background:rgba(0,0,0,.55);padding:10px 12px;border:1px solid #333;border-radius:7px;font-size:13px;line-height:1.5;pointer-events:none;z-index:5}
 #title{font-weight:bold;color:#fff;margin-bottom:3px}
 #desktopControls{display:block}
-#mobileHelp{display:none;color:#9dd}
-.touchOnly{display:none}
 html.touch #desktopControls{display:none}
-html.touch #mobileHelp{display:block}
 html.touch .desktopOnly{display:none}
-html.touch .touchOnly{display:inline}
 html.touch #hud{max-width:min(72vw,300px);padding:8px 10px;font-size:11px}
 html.touch #title{font-size:11px}
 #msg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.65);padding:9px 15px;border-radius:6px;font-size:14px;pointer-events:none;white-space:nowrap;z-index:6}
