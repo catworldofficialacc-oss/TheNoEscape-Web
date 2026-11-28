@@ -1,0 +1,93 @@
+/* The No Escape — Interaction, closet exit, free camera, floor changes */
+function near(){
+  let best=null,bd=Infinity,lv=player.level||0;
+  for(const o of items){
+    if(o.type==="drawer"&&o.taken)continue;
+    if((o.level||0)!==lv)continue;
+    const d=Math.hypot(o.x-player.x,o.y-player.y);
+    if(d<1.25&&d<bd){bd=d;best=o}
+  }
+  for(const d of mainDoors){
+    if(!d.front||!locked||(d.level||0)!==lv)continue;
+    const dist=Math.hypot(d.x-player.x,d.y-player.y);
+    if(dist<1.9&&dist<bd){bd=dist;best={type:"lock",x:d.x,y:d.y,door:d}}
+  }
+  return best;
+}
+function stepOutOfCloset(msg="You step out."){
+  const o=hidden;if(!o)return;
+  hidden=null;player.yaw=hideYaw;player.pitch=hidePitch;hideLookYaw=hideLookPitch=0;
+  const zdir=o.y<CY+.5?1:-1;
+  const spots=[[o.x,o.y+zdir*1.05],[o.x+.85,o.y+zdir*.9],[o.x-.85,o.y+zdir*.9],[o.x,o.y-zdir*1.05]];
+  for(const [x,y] of spots)if(canMove(x,y)){player.x=x;player.y=y;break}
+  say(msg,1.2);requestLock();
+}
+function interact(){
+  if(dead)return;
+  if(hidden){stepOutOfCloset();return}
+  const n=near();if(!n)return;
+  if(n.type==="lock"){
+    if(keyCount<keysNeed){say("The padlock needs "+keyCount+"/"+keysNeed+" keys.",2);return}
+    locked=false;if(n.door&&n.door.lock)n.door.lock.visible=false;
+    drawLabel();hud();roomCache.set(room,snapshotRoom());exitMsgT=0;
+    say("The padlock clicks open. Walk through.",2);return
+  }
+  if(n.type==="wardrobe"){
+    hideYaw=player.yaw;hidePitch=player.pitch;
+    hidden=n;player.x=n.x;player.y=n.y;hidden.level=n.level||0;
+    hidden.frontYaw=n.y<CY+.5?Math.PI:0;hidden.camYaw=hidden.frontYaw;player.yaw=hidden.frontYaw;player.pitch=0;hideLookYaw=hideLookPitch=0;
+    doorCreak();
+    say("Hiding — look a little. Press E or move to leave",2.4);document.exitPointerLock&&document.exitPointerLock();
+  }
+  else if(n.type==="battery"){
+    items=items.filter(o=>o!==n);world.remove(n.view);refillFlash();
+  }
+  else if(n.type==="key"){
+    keyCount++;items=items.filter(o=>o!==n);world.remove(n.view);say("Key found! "+keyCount+"/"+keysNeed+" — use it on the door padlock.");hud();
+  }
+  else if(n.type==="gold"){
+    const amt=n.amount||irand(3,12);addGold(amt);items=items.filter(o=>o!==n);world.remove(n.view);say("Found "+amt+" gold");
+  }
+  else if(n.type==="drawer"){
+    if(!n.open){n.open=true;say("Opened. Press E again to take what's inside.");hud();return}
+    if(n.taken){say("Empty.",1.2);return}
+    n.taken=true;
+    if(n.lootView)n.lootView.visible=false;
+    if(n.loot==="gold"){const g=irand(3,25);addGold(g);say("Found "+g+" gold")}
+    else if(n.loot==="battery"){refillFlash()}
+    else if(n.loot==="cross"){hasCross=true;say("CRUCIFIX found! Click slot 2 or press 2 to hold it.",4);hud()}
+    else if(n.loot==="key"){keyCount++;say("Key found! "+keyCount+"/"+keysNeed+" — use it on the door padlock.")}
+    else say("Empty.",1.2);
+    hud();
+  }else if(n.type==="exit"){
+    if(locked&&keyCount<keysNeed)say("It’s locked. Search the drawers for a key.");
+    else{room++;generate()}
+  }
+}
+function solid(x,y){const ix=Math.floor(x),iy=Math.floor(y);return ix<0||iy<0||ix>=COLS||iy>=ROWS||map[iy][ix]==="#"}
+function canMove(nx,ny){
+  if(noclip)return nx>=0&&nx<=COLS&&ny>=0&&ny<=ROWS;
+  const r=player.r;
+  if(ny>CY-.35+r&&ny<CY+1.35-r){
+    if(nx>COLS-1-r&&!locked&&room<100)return true;
+    if(nx<1+r&&room>1&&room<100&&room-1>=minRoom)return true;
+  }
+  return !solid(nx-r,ny-r)&&!solid(nx+r,ny-r)&&!solid(nx-r,ny+r)&&!solid(nx+r,ny+r)
+}
+function updateFreeCam(dt){
+  const sp=(keys.shift?12:5)*dt;
+  let f=0,r=0,u=0;
+  if(keys.w||keys.arrowup)f++;
+  if(keys.s||keys.arrowdown)f--;
+  if(keys.d||keys.arrowright)r++;
+  if(keys.a||keys.arrowleft)r--;
+  if(keys[" "])u++;
+  if(keys.c||keys.q||keys.control)u--;
+  const l=Math.hypot(f,r);
+  if(l){f/=l;r/=l}
+  freePos.x+=(Math.cos(freeYaw)*f-Math.sin(freeYaw)*r)*sp;
+  freePos.z+=(Math.sin(freeYaw)*f+Math.cos(freeYaw)*r)*sp;
+  freePos.y=clamp(freePos.y+u*sp,-2,14);
+  freePos.x=clamp(freePos.x,-10,COLS+10);
+  freePos.z=clamp(freePos.z,-10,ROWS+10);
+}
