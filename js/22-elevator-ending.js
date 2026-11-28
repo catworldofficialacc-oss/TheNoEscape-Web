@@ -409,6 +409,7 @@ function openSocialLobby(){
   try{if(typeof r100StopMusic==="function")r100StopMusic()}catch(err){}
   whoopStop();ambStop();crStop();stepSnd(false);startJamMusic();
   elevatorLobby=true;elevatorKind="social";socialLobby=true;elevatorReady=false;elevatorVotes=new Set();
+  document.documentElement.classList.add("socialLobby");
   circleIndex=-1;circleCountdown=[0,0,0];circleShown=[0,0,0];circleWait=[0,0,0];circleVotes=[new Set(),new Set(),new Set()];
   started=false;dead=false;paused=false;menuOn=false;intro.on=false;
   $("start").style.display="none";$("menuOv").style.display="none";$("dead").style.display="none";
@@ -421,6 +422,7 @@ function leaveSocialLobby(){
   stopJamMusic();
   circleIndex=-1;if(multiplayer)mpSend({type:"circle",join:false,index:-1,from:myID});
   socialLobby=false;elevatorLobby=false;elevatorKind="";
+  document.documentElement.classList.remove("socialLobby");
   circleCountdown=[0,0,0];circleShown=[0,0,0];circleWait=[0,0,0];circleVotes=[new Set(),new Set(),new Set()];
   $("socialBar").style.display="none";$("circleCount").style.display="none";
   _elevatorQuit();
@@ -503,6 +505,7 @@ function launchFromCircle(i){
   stopJamMusic();
   circleIndex=-1;circleCountdown=[0,0,0];circleShown=[0,0,0];circleWait=[0,0,0];circleVotes=[new Set(),new Set(),new Set()];
   socialLobby=false;elevatorLobby=false;elevatorKind="";
+  document.documentElement.classList.remove("socialLobby");
   $("socialBar").style.display="none";$("circleCount").style.display="none";
   restart();
 }

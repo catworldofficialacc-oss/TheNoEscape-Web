@@ -168,3 +168,23 @@ html.touch .tbtn{-webkit-user-select:none;user-select:none}
   #socialBar{font-size:11px;top:calc(env(safe-area-inset-top,0px) + 8px)}
   #menuBtn{top:calc(env(safe-area-inset-top,0px) + 10px)}
 }
+html.touch.socialLobby #hud,
+html.touch.socialLobby #slotbar,
+html.touch.socialLobby #hint{display:none}
+html.touch.socialLobby #msg{display:none!important}
+html.touch.socialLobby .socialHelp{display:none}
+html.touch.socialLobby #socialBar{
+  left:8px;right:80px;top:calc(env(safe-area-inset-top,0px) + 8px);transform:none;
+  width:auto;max-width:none;display:flex!important;align-items:center;flex-wrap:wrap;gap:4px 7px;
+  padding:5px 8px;font-size:10px;line-height:1.25;border-radius:7px;
+}
+html.touch.socialLobby #circleStatus{font-size:10px}
+html.touch.socialLobby #socialBar button{margin:0;padding:5px 8px;font-size:10px}
+html.touch.socialLobby #mpChat{
+  left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);
+  width:auto;max-height:40px;padding:4px 6px;z-index:29;
+}
+html.touch.socialLobby #chatLog{display:none}
+html.touch.socialLobby #chatIn{margin-top:0;padding:6px;font-size:11px}
+html.touch #circleCount{font-size:52px}
+html.touch.socialLobby #touchUI .tbtn{display:none}

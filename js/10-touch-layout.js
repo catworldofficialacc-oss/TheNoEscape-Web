@@ -86,7 +86,8 @@ for(const ev of ["pointerup","pointercancel"])addEventListener(ev,e=>{
 });
 let lastTouchUIKey="",lastLayoutEdit=false;
 function applyTouchUI(){
-  const on=layoutEdit||(mobileControls&&started&&!paused&&!menuOn&&!dead&&!intro.on&&!replay&&!freeCam&&
+  const inLobby=typeof socialLobby!=="undefined"&&socialLobby;
+  const on=layoutEdit||(mobileControls&&(started||inLobby)&&!paused&&!menuOn&&!dead&&!intro.on&&!replay&&!freeCam&&
     $("settingsOv").style.display!=="flex"&&$("howOv").style.display!=="flex"&&$("menuOv").style.display!=="flex"&&$("addonOv").style.display!=="flex");
   if(layoutEdit&&!lastLayoutEdit&&innerWidth<SMALL_LAYOUT_W){touchLayout=responsiveTouchLayout();applyTouchLayout()}
   lastLayoutEdit=layoutEdit;
