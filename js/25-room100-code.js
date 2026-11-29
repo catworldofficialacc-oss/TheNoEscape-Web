@@ -561,7 +561,7 @@
   function r100EnsureDOM(){
     if($("room100CodeOv"))return;
     const style=document.createElement("style");
-    style.textContent=".r100-slots{font:bold 44px monospace;letter-spacing:.14em;color:#ffd45e;margin:14px 0;white-space:nowrap}.r100-msg{min-height:20px;margin-top:10px;color:#ff9b7a;font-size:13px}#room100Found{display:none;position:fixed;left:14px;bottom:14px;padding:8px 11px;border:1px solid #3b6a75;border-radius:6px;background:rgba(5,12,15,.82);color:#9ef3df;font:13px/1.45 monospace;white-space:pre-line;pointer-events:none;z-index:7}";
+    style.textContent=".r100-slots{font:bold 44px monospace;letter-spacing:.14em;color:#ffd45e;margin:14px 0;white-space:nowrap}.r100-msg{min-height:20px;margin-top:10px;color:#ff9b7a;font-size:13px}#room100Found{display:none;position:fixed;left:14px;bottom:56px;padding:8px 11px;border:1px solid #3b6a75;border-radius:6px;background:rgba(5,12,15,.82);color:#9ef3df;font:13px/1.45 monospace;white-space:pre-line;pointer-events:none;z-index:7}";
     document.head.appendChild(style);
     const codeOv=document.createElement("div");
     codeOv.className="ov";codeOv.id="room100CodeOv";codeOv.style.display="none";
