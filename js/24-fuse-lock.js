@@ -19,7 +19,7 @@ const FUSE_SCR_POS={x:18.96,z:12.6},FUSE_CAM_MIN_DIST=0.5;
 const FUSE_TX=96,FUSE_TY=244,FUSE_SCALE=1.35;
 const FUSE_LOCK_X0=92,FUSE_LOCK_DX=118,FUSE_LOCK_Y0=126,FUSE_LOCK_DY=62,FUSE_LOCK_R=23;
 const FUSE_BTN_CLOSE={x:770,y:520,w:220,h:40},FUSE_BTN_RESET={x:770,y:570,w:220,h:40};
-const FUSE_HINT="DIGITIZER — click red locks • drag the fuse • ESC close • R reset";
+const FUSE_HINT="DIGITIZER — cannot see inside locks • click red locks • drag fuse • ESC close • R reset";
 const fuseLockRedMat=new THREE.MeshLambertMaterial({color:0xff3324,emissive:0x5a1008});
 const fuseLockDarkMat=new THREE.MeshLambertMaterial({color:0x252d33});
 const FUSE_PHYS_X=18.55,FUSE_PHYS_Z0=14.1,FUSE_PHYS_DZ=.52,FUSE_PHYS_Y0=.75,FUSE_PHYS_DY=.62;
