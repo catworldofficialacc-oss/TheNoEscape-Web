@@ -2,7 +2,7 @@
 function updateFloor(dt){
   if(room!==100){player.level=0;player.floorH=0;return}
   let target=player.level?UPPER_H:0;
-  if(player.y>=STAIRS.y0&&player.y<=STAIRS.y1){
+  if(player.y>=STAIRS.y0&&player.y<=STAIRS.y1&&player.x>=STAIRS.x0-.1&&player.x<=STAIRS.x1+.1){
     const t=clamp((player.x-STAIRS.x0)/(STAIRS.x1-STAIRS.x0),0,1);
     target=UPPER_H*t;
     if(t>.985)player.level=1;else if(t<.015)player.level=0;
@@ -173,7 +173,7 @@ function update(dt){
     say(lockMsg,2.5);exitMsgT=2.5;
   }
   if(room>1&&player.x<1.4&&Math.abs(player.y-CY-.5)<1.6&&room-1<minRoom&&exitMsgT<=0){say("That room is sealed off.");exitMsgT=2.5}
-  if(recording){recAccum+=dt;if(recAccum>=.05){recAccum=0;captureFrame()}}
+  if(recording)recordReplayTick(dt);
 }
 
 function spawnCrats(n){
