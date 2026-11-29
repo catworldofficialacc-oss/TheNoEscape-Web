@@ -212,11 +212,7 @@ function buildWorld(){
   cells.forEach(([x,y],i)=>{
     dummy.position.set(x+.5,WALL_H/2,y+.5);dummy.updateMatrix();walls.setMatrixAt(i,dummy.matrix);
     dummy.position.set(x+.5,.09,y+.5);dummy.updateMatrix();base.setMatrixAt(i,dummy.matrix);
-    if(upperBase){
-      const inHole=room===100&&x+.5>END_HOLE.x0&&x+.5<END_HOLE.x1&&y+.5>END_HOLE.y0&&y+.5<END_HOLE.y1;
-      if(!inHole){dummy.position.set(x+.5,UPPER_H+.09,y+.5);dummy.updateMatrix();upperBase.setMatrixAt(i,dummy.matrix)}
-      else{dummy.position.set(0,-999,0);dummy.updateMatrix();upperBase.setMatrixAt(i,dummy.matrix)}
-    }
+    if(upperBase){dummy.position.set(x+.5,UPPER_H+.09,y+.5);dummy.updateMatrix();upperBase.setMatrixAt(i,dummy.matrix)}
   });
   walls.instanceMatrix.needsUpdate=base.instanceMatrix.needsUpdate=true;world.add(walls,base);
   if(upperBase){upperBase.instanceMatrix.needsUpdate=true;world.add(upperBase)}
@@ -225,24 +221,9 @@ function buildWorld(){
     const hy=UPPER_H-.09;
     const sx0=STAIRS.x0-.6,sx1=STAIRS.x1+.6,sz0=STAIRS.y0,sz1=STAIRS.y1;
     box(floorMat,sx0/2,hy,ROWS/2,sx0,.18,ROWS);
+    box(floorMat,(sx1+COLS)/2,hy,ROWS/2,COLS-sx1,.18,ROWS);
     box(floorMat,(sx0+sx1)/2,hy,sz0/2,sx1-sx0,.18,sz0);
     box(floorMat,(sx0+sx1)/2,hy,(sz1+ROWS)/2,sx1-sx0,.18,ROWS-sz1);
-    // Upper floor right of stairs, with a real cutout for the end hole.
-    const hx0=END_HOLE.x0,hx1=END_HOLE.x1,hy0=END_HOLE.y0,hy1=END_HOLE.y1;
-    box(floorMat,(sx1+COLS)/2,hy,hy0/2,COLS-sx1,.18,hy0);
-    box(floorMat,(sx1+COLS)/2,hy,(hy1+ROWS)/2,COLS-sx1,.18,ROWS-hy1);
-    box(floorMat,(sx1+hx0)/2,hy,(hy0+hy1)/2,hx0-sx1,.18,hy1-hy0);
-    box(floorMat,(hx1+COLS)/2,hy,(hy0+hy1)/2,COLS-hx1,.18,hy1-hy0);
-    // Visible hole rim and dark pit.
-    const rim=M.metalTrim||darkMat;
-    box(rim,(hx0+hx1)/2,hy,hy0+.04,hx1-hx0+.08,.22,.08);
-    box(rim,(hx0+hx1)/2,hy,hy1-.04,hx1-hx0+.08,.22,.08);
-    box(rim,hx0+.04,hy,(hy0+hy1)/2,.08,.22,hy1-hy0+.08);
-    box(rim,hx1-.04,hy,(hy0+hy1)/2,.08,.22,hy1-hy0+.08);
-    const pit=new THREE.Mesh(new THREE.BoxGeometry(hx1-hx0-.08,UPPER_H+.5,hy1-hy0-.08),new THREE.MeshBasicMaterial({color:0x000000}));
-    pit.position.set((hx0+hx1)/2,UPPER_H/2-.35,(hy0+hy1)/2);world.add(pit);
-    const pitGlow=new THREE.Mesh(new THREE.PlaneGeometry(hx1-hx0-.12,hy1-hy0-.12),new THREE.MeshBasicMaterial({color:0x220000,transparent:true,opacity:.45,side:THREE.DoubleSide}));
-    pitGlow.rotation.x=-Math.PI/2;pitGlow.position.set((hx0+hx1)/2,.03,(hy0+hy1)/2);world.add(pitGlow);
     const dx=STAIRS.x1-STAIRS.x0,ry=(STAIRS.y0+STAIRS.y1)/2,rw=STAIRS.y1-STAIRS.y0;
     const ramp=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(dx,UPPER_H)+.2,.16,rw),floorMat);
     ramp.rotation.z=Math.atan2(UPPER_H,dx);ramp.position.set((STAIRS.x0+STAIRS.x1)/2,UPPER_H/2-.08,ry);world.add(ramp);
