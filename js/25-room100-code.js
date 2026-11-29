@@ -11,11 +11,31 @@
   let r100CodeOpen=false,r100PrevPaused=false,r100Attempt="";
   let r100ReadState=null,r100ReadOpen=false;
   let r100Focus=null,r100FocusPrevPaused=false;
-  let r100Reveals=[];
+  let r100Reveals=[],r100FlyBooks=[];
 
   const r100Pick=a=>a[irand(0,a.length-1)];
   const r100Copy=o=>JSON.parse(JSON.stringify(o));
   const r100Smooth=t=>t*t*(3-2*t);
+  const r100WorldPos=obj=>{
+    if(!obj)return null;
+    obj.updateWorldMatrix(true,false);
+    return obj.getWorldPosition(new THREE.Vector3());
+  };
+
+  function r100AddFound(slot,char,title){
+    if(!room100State||slot<0)return;
+    if(!room100State.found)room100State.found=[];
+    if(room100State.found.some(f=>f.slot===slot))return;
+    room100State.found.push({slot,char,title});
+    r100RenderFound();
+  }
+  function r100RenderFound(){
+    const el=$("room100Found");if(!el)return;
+    const found=room===100&&room100State&&room100State.found?room100State.found:[];
+    if(!found.length){el.style.display="none";el.textContent="";return}
+    el.style.display="block";
+    el.textContent=found.slice().sort((a,b)=>a.slot-b.slot).map(f=>String(f.slot+1)+" = "+f.char).join("\n");
+  }
   const RIG_CABINET_MS=2700,RIG_CABINET_MOVE=1350,RIG_REVEAL_MS=2600;
   const r100Box=(mat,x,y,z,w,h,d,p)=>box(mat,x,y,z,w,h,d,p);
   const r100Rand=(a,b)=>a+Math.random()*(b-a);
@@ -95,6 +115,38 @@
       r100ResetBookPose(rev.book,rev.base);
     }
     r100Reveals=book?r100Reveals.filter(r=>r.book!==book):[];
+  }
+
+  function r100FlyBook(o,onDone){
+    if(!o||!o.view)return onDone&&onDone();
+    const from=o.view.position.clone(),fromRotY=o.view.rotation.y;
+    const yaw=player.yaw||0,fx=Math.cos(yaw),fz=Math.sin(yaw);
+    const to=new THREE.Vector3(player.x+fx*1.25,(player.floorH||0)+1.05,player.y+fz*1.25);
+    const toRotY=-yaw-Math.PI/2;
+    const fly={o,from,to,fromRotY,toRotY,start:performance.now(),done:false,onDone};
+    r100FlyBooks=r100FlyBooks.filter(f=>f.o!==o);
+    r100FlyBooks.push(fly);
+    return fly;
+  }
+  function r100TickFlyBooks(){
+    if(!r100FlyBooks.length)return;
+    const now=performance.now();
+    for(const f of r100FlyBooks){
+      if(f.done)continue;
+      const k=r100Smooth(clamp((now-f.start)/900,0,1));
+      f.o.view.position.lerpVectors(f.from,f.to,k);
+      f.o.view.position.y+=Math.sin(Math.PI*k)*.22;
+      f.o.view.rotation.y=f.fromRotY+(f.toRotY-f.fromRotY)*k;
+      if(k>=1){f.done=true;if(f.onDone)f.onDone()}
+    }
+    r100FlyBooks=r100FlyBooks.filter(f=>!f.done);
+  }
+  function r100CancelFlyBooks(book){
+    for(const f of r100FlyBooks){
+      if(book&&f.o!==book)continue;
+      if(f.o.view){f.o.view.position.copy(f.from);f.o.view.rotation.y=f.fromRotY}
+    }
+    r100FlyBooks=book?r100FlyBooks.filter(f=>f.o!==book):[];
   }
 
   function r100MakePaper(){
@@ -209,21 +261,23 @@
     book.updateWorldMatrix(true,false);
     return book.parent.localToWorld(book.position.clone().add(new THREE.Vector3(0,.05,.5)));
   }
-  function r100StartFocus(o,onDone,height,dist){
+  function r100StartFocus(o,onDone,height,dist,opts){
+    opts=opts||{};
     const bx=o.x,by=(o.level?UPPER_H:0)+(height==null?(o.type==="room100Cabinet"?1.1:.12):height),bz=o.y;
     let dx=player.x-bx,dz=player.y-bz,len=Math.hypot(dx,dz);
     if(len<.001){dx=0;dz=1}else{dx/=len;dz/=len}
     const d=dist||.42;
-    const toPos=new THREE.Vector3(bx+dx*d,by+d,bz+dz*d);
-    const look=new THREE.Matrix4().lookAt(toPos,new THREE.Vector3(bx,by,bz),camera.up);
+    const toPos=opts.toPos?opts.toPos.clone():new THREE.Vector3(bx+dx*d,by+d,bz+dz*d);
+    const aim=new THREE.Vector3(bx,by,bz);
+    const look=new THREE.Matrix4().lookAt(toPos,aim,camera.up);
     const toQuat=new THREE.Quaternion().setFromRotationMatrix(look);
     r100Focus={fromPos:camera.position.clone(),fromQuat:camera.quaternion.clone(),fromFov:camera.fov,
-      toPos,toQuat,toFov:50,start:performance.now(),dur:780,onDone,done:false};
+      toPos,toQuat,toFov:opts.toFov||50,start:performance.now(),dur:opts.dur||780,onDone,done:false,track:opts.track||null};
     r100FocusPrevPaused=paused;paused=true;
     document.exitPointerLock&&document.exitPointerLock();
   }
   function r100ClearFocus(restorePause=true){
-    r100CancelReveals();
+    r100CancelReveals();r100CancelFlyBooks();
     if(!r100Focus)return;
     if(restorePause&&!r100ReadOpen)paused=r100FocusPrevPaused;
     if(camera.fov!==74){camera.fov=74;camera.updateProjectionMatrix()}
@@ -231,15 +285,24 @@
   }
   function r100TickFocus(){
     if(!r100Focus)return;
+    const setTrackedLook=()=>{
+      if(!r100Focus.track)return false;
+      const p=r100Focus.track();if(!p)return false;
+      const look=new THREE.Matrix4().lookAt(camera.position,p,camera.up);
+      camera.quaternion.setFromRotationMatrix(look);
+      r100Focus.toQuat.copy(camera.quaternion);
+      return true;
+    };
     if(!r100Focus.done){
       const k=r100Smooth(clamp((performance.now()-r100Focus.start)/r100Focus.dur,0,1));
       camera.position.lerpVectors(r100Focus.fromPos,r100Focus.toPos,k);
-      camera.quaternion.slerpQuaternions(r100Focus.fromQuat,r100Focus.toQuat,k);
+      if(!setTrackedLook())camera.quaternion.slerpQuaternions(r100Focus.fromQuat,r100Focus.toQuat,k);
       const fov=r100Focus.fromFov+(r100Focus.toFov-r100Focus.fromFov)*k;
       if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
       if(k>=1){r100Focus.done=true;const cb=r100Focus.onDone;r100Focus.onDone=null;if(cb)cb()}
     }else{
-      camera.position.copy(r100Focus.toPos);camera.quaternion.copy(r100Focus.toQuat);
+      camera.position.copy(r100Focus.toPos);
+      if(!setTrackedLook())camera.quaternion.copy(r100Focus.toQuat);
     }
     flashLight.position.copy(camera.position);
   }
@@ -251,7 +314,7 @@
     const noteSlots=[false,false,false,false,false,false];
     noteSlots[r100Pick([0,2,4])]=true;
     noteSlots[r100Pick([1,3,5])]=true;
-    return {room:100,code,glyph,types,noteSlots,solved:false,books:[],cabinets:[],attempt:r100Attempt||""};
+    return {room:100,code,glyph,types,noteSlots,solved:false,books:[],cabinets:[],found:[],attempt:r100Attempt||""};
   }
 
   function r100Free(x,y,level){
@@ -413,6 +476,7 @@
   generate=function(){
     r100ClearFocus(false);room100State=null;
     const result=origGenerate.apply(this,arguments);
+    r100RenderFound();
     return result;
   };
 
@@ -435,6 +499,7 @@
   restoreRoom=function(s){
     if(s&&s.room100){room100State=s.room100;r100Attempt=s.room100.attempt||""}
     const result=origRestoreRoom.apply(this,arguments);
+    r100RenderFound();
     return result;
   };
 
@@ -442,14 +507,16 @@
   restart=function(){
     r100ClearFocus(false);room100State=null;r100Attempt="";r100CodeOpen=false;r100ReadOpen=false;
     const result=origRestart.apply(this,arguments);
+    r100RenderFound();
     return result;
   };
 
   const origDraw3D=draw3D;
   draw3D=function(){
     const result=origDraw3D.apply(this,arguments);
-    if(r100Focus)r100TickFocus();
+    r100TickFlyBooks();
     r100TickReveals();
+    if(r100Focus)r100TickFocus();
     if(room===100&&room100State){
       for(const o of items){
         if(o.type==="room100Cabinet"&&o.doors&&o.trays){
@@ -467,6 +534,7 @@
   const origUpdate=update;
   update=function(dt){
     const result=origUpdate.apply(this,arguments);
+    if(room!==100){const el=$("room100Found");if(el&&el.style.display!=="none")el.style.display="none"}
     if(room===100&&!r100CodeOpen&&!r100ReadOpen&&!r100Focus&&msgT<=0){
       const n=near();
       if(n){
@@ -503,7 +571,7 @@
   function r100EnsureDOM(){
     if($("room100CodeOv"))return;
     const style=document.createElement("style");
-    style.textContent=".r100-slots{font:bold 44px monospace;letter-spacing:.14em;color:#ffd45e;margin:14px 0;white-space:nowrap}.r100-msg{min-height:20px;margin-top:10px;color:#ff9b7a;font-size:13px}";
+    style.textContent=".r100-slots{font:bold 44px monospace;letter-spacing:.14em;color:#ffd45e;margin:14px 0;white-space:nowrap}.r100-msg{min-height:20px;margin-top:10px;color:#ff9b7a;font-size:13px}#room100Found{display:none;position:fixed;left:14px;bottom:14px;padding:8px 11px;border:1px solid #3b6a75;border-radius:6px;background:rgba(5,12,15,.82);color:#9ef3df;font:13px/1.45 monospace;white-space:pre-line;pointer-events:none;z-index:7}";
     document.head.appendChild(style);
     const codeOv=document.createElement("div");
     codeOv.className="ov";codeOv.id="room100CodeOv";codeOv.style.display="none";
@@ -513,6 +581,8 @@
     readOv.className="ov";readOv.id="room100ReadOv";readOv.style.display="none";
     readOv.innerHTML='<div class="card" id="room100ReadCard"></div>';
     document.body.appendChild(readOv);
+    const found=document.createElement("div");
+    found.id="room100Found";document.body.appendChild(found);
   }
 
   function openRoom100Code(){
@@ -570,17 +640,23 @@
         const rec=room100State.books.find(b=>b.title===o.title);
         if(rec)rec.read=true;
       }
+      if(o.slot>=0&&room100State)r100AddFound(o.slot,room100State.code[o.slot],o.title);
       o.taken=true;if(o.view)o.view.visible=false;
       r100OpenRead('<div class="menuActions"><button onclick="closeRoom100Read()">BACK</button></div>',r100FocusPrevPaused);
     };
     clickSnd&&clickSnd(true);
-    const target=o.slot>=0&&o.codeBook?(r100RevealWorldPos(o.codeBook)||o.codeBook.getWorldPosition(new THREE.Vector3())):new THREE.Vector3(o.x,(o.level?UPPER_H:0)+.12,o.y);
+    const loose=o.slot>=0&&o.codeBook&&o.codeBook.userData&&o.codeBook.userData.coverHinge;
+    const clue=loose?o.codeBook.userData.cluePlane:null;
+    const target=loose?(r100WorldPos(clue)||o.codeBook.getWorldPosition(new THREE.Vector3())):new THREE.Vector3(o.x,(o.level?UPPER_H:0)+.12,o.y);
     const level=o.level||0;
+    const opts=loose?{
+      toPos:camera.position.clone(),toFov:42,
+      track:()=>r100WorldPos(clue)
+    }:{toFov:42};
     r100StartFocus({x:target.x,y:target.z,level},()=>{
-      if(o.slot>=0&&o.codeBook&&o.codeBook.userData&&o.codeBook.userData.coverHinge)
-        r100PlayBookReveal(o.codeBook,o.codeBook.position.clone(),finish);
+      if(loose)r100FlyBook(o,()=>r100PlayBookReveal(o.codeBook,o.codeBook.position.clone(),finish));
       else finish();
-    },target.y-(level?UPPER_H:0));
+    },target.y-(level?UPPER_H:0),undefined,opts);
   }
   function r100SearchCabinet(o){
     if(!o.open){r100PlayCabinetOpen(o);say("Cabinet doors and trays swing open. Press E again to search.",2.6);return}
@@ -590,17 +666,20 @@
       for(const b of (o.books||[])){
         const rec=room100State&&room100State.books&&room100State.books.find(x=>x.title===b.title);
         if(rec)rec.read=true;
+        if(b.slot>=0&&room100State)r100AddFound(b.slot,room100State.code[b.slot],b.title);
       }
       r100OpenRead('<div class="menuActions"><button onclick="closeRoom100Read()">BACK</button></div>',r100FocusPrevPaused);
     };
     clickSnd&&clickSnd(true);
-    const target=o.codeBook?(r100RevealWorldPos(o.codeBook)||o.codeBook.getWorldPosition(new THREE.Vector3())):new THREE.Vector3(o.x,(o.level?UPPER_H:0)+1.1,o.y);
+    const clue=o.codeBook&&o.codeBook.userData?o.codeBook.userData.cluePlane:null;
+    const target=o.codeBook?(r100RevealWorldPos(o.codeBook)||r100WorldPos(clue)||o.codeBook.getWorldPosition(new THREE.Vector3())):new THREE.Vector3(o.x,(o.level?UPPER_H:0)+1.1,o.y);
     const level=o.level||0;
+    const opts={toFov:42,track:()=>r100WorldPos(clue)||r100RevealWorldPos(o.codeBook)};
     r100StartFocus({x:target.x,y:target.z,level},()=>{
       if(o.codeBook&&o.codeBookBase&&!o.revealed){
         r100PlayBookReveal(o.codeBook,o.codeBookBase,()=>{o.revealed=true;finish()});
       }else finish();
-    },target.y-(level?UPPER_H:0));
+    },target.y-(level?UPPER_H:0),undefined,opts);
   }
 
   const origInteract=interact;
@@ -683,6 +762,7 @@
       ...items.filter(o=>o.type==="room100Cabinet").flatMap(c=>(c.books||[]).filter(b=>b.slot>=0).map(b=>({title:b.title,slot:b.slot,char:room100State.code[b.slot]})))
     ],
     cabinetTrays:()=>items.filter(o=>o.type==="room100Cabinet").map(o=>({trays:o.trayItems.slice(),books:o.books.map(b=>({...b})),level:o.level||0,a:o.a||0,open:!!o.open})),
+    found:()=>room100State&&room100State.found?room100State.found.slice():[],
     reveals:()=>r100Reveals.filter(r=>!r.done).length
   };
 })();
