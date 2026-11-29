@@ -356,8 +356,10 @@
       items.push({type:"room100Book",x:p.x,y:p.y,level:looseSpots[i][2],title:def.title,slot:def.slot,read:false});
     });
 
-    // Two cabinets, each with two book trays (one clue, one filler) and random loose trays.
-    const cabSpots=[[5.4,12.4,0],[11.8,9.4,1]];
+    // Cabinets are common in room 100; only two contain code-book clues.
+    const cabSpots=[
+      [5.4,12.4,0],[11.8,9.4,1],[2.6,4.2,0],[14.8,14.2,0],[4.2,15.8,1],[17.2,6.6,1],[8.8,3.2,0],[15.4,12.8,1]
+    ];
     const cabDefs=[
       {clue:{title:BOOK_TITLES[6],slot:cabClues[0]},filler:{title:BOOK_TITLES[8],slot:-1}},
       {clue:{title:BOOK_TITLES[7],slot:cabClues[1]},filler:{title:BOOK_TITLES[9],slot:-1}}
@@ -366,12 +368,14 @@
       const p=r100Spot(spot[0],spot[1],spot[2]);
       const trayItems=[null,null,null,null,null];
       const bookTrays=[1,3];
-      trayItems[bookTrays[0]]="code book";
+      const hasClue=i<cabDefs.length;
+      if(hasClue)trayItems[bookTrays[0]]="code book";
+      else if(Math.random()<.55)trayItems[bookTrays[0]]="brown book";
       if(Math.random()<.6)trayItems[bookTrays[1]]="brown book";
       for(const ti of [0,2,4]){
-        if(Math.random()<.25+Math.random()*.15)trayItems[ti]=r100Pick(["papers","mug","web"]);
+        if(Math.random()<.28+Math.random()*.2)trayItems[ti]=r100Pick(["papers","mug","web"]);
       }
-      const books=[cabDefs[i].clue,cabDefs[i].filler];
+      const books=hasClue?[cabDefs[i].clue,cabDefs[i].filler]:[];
       const cab={type:"room100Cabinet",x:p.x,y:p.y,level:spot[2],open:false,searched:false,trayItems,bookTrays,books};
       s.cabinets.push({x:p.x,y:p.y,level:spot[2],bookTrays:bookTrays.slice(),books:books.map(b=>({...b}))});
       items.push(cab);
