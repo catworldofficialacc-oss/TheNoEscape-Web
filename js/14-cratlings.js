@@ -1,13 +1,29 @@
 /* The No Escape — Cratling trails, chase logic, spawning, counts */
 function updateFloor(dt){
-  if(room!==100){player.level=0;player.floorH=0;return}
-  let target=player.level?UPPER_H:0;
-  if(player.y>=STAIRS.y0&&player.y<=STAIRS.y1&&player.x>=STAIRS.x0-.1&&player.x<=STAIRS.x1+.1){
+  if(room!==100){player.level=0;player.floorH=0;player.vy=0;return}
+  let ground=0;
+  const onStairs=player.y>=STAIRS.y0&&player.y<=STAIRS.y1&&player.x>=STAIRS.x0-.15&&player.x<=STAIRS.x1+.15;
+  if(onStairs){
     const t=clamp((player.x-STAIRS.x0)/(STAIRS.x1-STAIRS.x0),0,1);
-    target=UPPER_H*t;
+    ground=UPPER_H*t;
     if(t>.985)player.level=1;else if(t<.015)player.level=0;
+  }else{
+    const overHole=typeof END_HOLE!=="undefined"&&player.x>END_HOLE.x0+.2&&player.x<END_HOLE.x1-.2&&player.y>END_HOLE.y0+.2&&player.y<END_HOLE.y1-.2;
+    const onUpper=player.level===1||player.floorH>UPPER_H*.55;
+    ground=(onUpper&&!overHole)?UPPER_H:0;
+    if(ground===UPPER_H)player.level=1;
+    else if(player.floorH<=.05)player.level=0;
   }
-  player.floorH+=(target-player.floorH)*Math.min(1,dt*10);
+  if(player.floorH>ground+.01){
+    player.vy=(player.vy||0)+28*dt;
+    player.floorH=Math.max(ground,player.floorH-player.vy*dt);
+    if(player.floorH<=ground+.01){player.floorH=ground;player.vy=0}
+  }else if(player.floorH<ground-.01){
+    player.vy=0;
+    const step=8*dt;
+    if(ground-player.floorH<=step)player.floorH=ground;
+    else player.floorH+=step;
+  }else{player.floorH=ground;player.vy=0}
 }
 function trailMaxIndex(level,lag){
   const ids=[];
