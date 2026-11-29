@@ -1,7 +1,7 @@
 /* The No Escape — Room 100 code puzzle: note, books, cabinets and lock keypad.
    Everything in this file is guarded by room===100 and loads after 24-fuse-lock.js. */
 (() => {
-  const R100_TYPES=["room100Panel","room100Book","room100Cabinet"];
+  const R100_TYPES=["room100Book","room100Cabinet"];
   const CODE_LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ";
   const CODE_DIGITS="0123456789";
   const GLYPHS=["⟁","⌬","⋔","⍟","⟜","⌁","⧗","⎈","❈","⌘","⟐","⍾"];
@@ -122,7 +122,7 @@
     if(!o||!o.view)return onDone&&onDone();
     const from=o.view.position.clone(),fromRotY=o.view.rotation.y;
     const yaw=player.yaw||0,fx=Math.cos(yaw),fz=Math.sin(yaw);
-    const to=new THREE.Vector3(player.x+fx*1.25,(player.floorH||0)+1.05,player.y+fz*1.25);
+    const to=new THREE.Vector3(player.x+fx*.85,(player.floorH||0)+1.15,player.y+fz*.85);
     const toRotY=-yaw-Math.PI/2;
     const fly={o,from,to,fromRotY,toRotY,start:performance.now(),done:false,onDone};
     r100FlyBooks=r100FlyBooks.filter(f=>f.o!==o);
@@ -332,8 +332,7 @@
     room100State=r100MakeState();
     const s=room100State;
 
-    const panel=r100Spot(18.4,8.2,1);
-    items.push({type:"room100Panel",x:panel.x,y:panel.y,level:1});
+    // No physical code panel; code entry is handled in the fuse digitizer.
 
     // 15 books total: 6 real code books, 9 decoys with changing glyphs.
     const allSlots=[0,1,2,3,4,5].sort(()=>Math.random()-.5);
@@ -408,32 +407,8 @@
       ctx.fillStyle="#6b4a2a";ctx.font="28px Arial";ctx.fillText("CHANGING SYMBOL",256,335);
     });
   }
-  function r100PanelTexture(){
-    return r100CanvasTexture((ctx,w,h)=>{
-      ctx.fillStyle="#0b171c";ctx.fillRect(0,0,w,h);
-      ctx.strokeStyle="#3b6a75";ctx.lineWidth=8;ctx.strokeRect(10,10,w-20,h-20);
-      ctx.fillStyle="#63d6d0";ctx.textAlign="center";
-      ctx.font="bold 46px monospace";ctx.fillText("LOCK CODE",w/2,72);
-      ctx.font="30px monospace";
-      ctx.fillText(room100State.solved?"CODE ACCEPTED":"6 CHARACTERS — 3 LETTERS + 3 NUMBERS",w/2,126);
-      ctx.fillStyle="#d9fff8";ctx.font="bold 34px monospace";
-      ctx.fillText(room100State.glyph+" = HIDDEN SLOT",w/2,180);
-    });
-  }
-
   function r100BuildMesh(o){
     const g=new THREE.Group();g.position.set(o.x,o.level?UPPER_H:0,o.y);
-    const metal=new THREE.MeshPhongMaterial({color:0x8c969e,shininess:90,specular:0x444c53});
-    const dark=new THREE.MeshPhongMaterial({color:0x49535b,shininess:70});
-    if(o.type==="room100Panel"){
-      box(metal,0,1.05,0,1.05,2.1,.35,g);
-      box(dark,0,1.55,.2,.86,.72,.05,g);
-      const screen=new THREE.Mesh(new THREE.PlaneGeometry(.8,.62),new THREE.MeshBasicMaterial({map:r100PanelTexture()}));
-      screen.position.set(0,1.55,.235);g.add(screen);o.screen=screen;
-      for(let row=0;row<3;row++)for(let col=0;col<3;col++)
-        box(metal,(col-1)*.22,.72+row*.2,.21,.16,.13,.05,g);
-      o.view=g;return g;
-    }
 
     if(o.type==="room100Book"){
       const book=r100MakeCodeBook(o.slot);
@@ -528,7 +503,7 @@
     if(room===100&&!r100CodeOpen&&!r100ReadOpen&&!r100Focus&&msgT<=0){
       const n=near();
       if(n){
-        const labels={room100Panel:"E — Enter lock code",room100Book:"E — Read book",room100Cabinet:o=>o&&o.open?"E — Search cabinet":"E — Open cabinet"};
+        const labels={room100Book:"E — Read book",room100Cabinet:o=>o&&o.open?"E — Search cabinet":"E — Open cabinet"};
         let label=labels[n.type];
         if(typeof label==="function")label=label(n);
         if(label){$("msg").textContent=label;$("msg").style.display="block"}
@@ -597,7 +572,7 @@
     if(r100Attempt.toUpperCase()===room100State.code){
       room100State.solved=true;
       const panel=items.find(o=>o.type==="room100Panel");
-      if(panel&&panel.screen){panel.screen.material.map.dispose();panel.screen.material.map=r100PanelTexture();panel.screen.material.needsUpdate=true}
+      // no physical panel screen to update
       $("room100CodeMsg").textContent="ACCEPTED — the digitizer is online.";
       clickSnd&&clickSnd(true);
       say("The lock code is accepted. The digitizer is online.",3.4);
@@ -635,9 +610,9 @@
     const target=loose?(r100WorldPos(clue)||o.codeBook.getWorldPosition(new THREE.Vector3())):new THREE.Vector3(o.x,(o.level?UPPER_H:0)+.12,o.y);
     const level=o.level||0;
     const opts=loose?{
-      toPos:camera.position.clone(),toFov:46,
+      toPos:camera.position.clone(),toFov:38,
       track:()=>r100WorldPos(clue)
-    }:{toFov:46,dist:.7};
+    }:{toFov:42,dist:.9};
     r100StartFocus({x:target.x,y:target.z,level},()=>{
       if(loose)r100FlyBook(o,()=>r100PlayBookReveal(o.codeBook,o.codeBook.position.clone(),finish));
       else finish();
@@ -659,7 +634,7 @@
     const clue=o.codeBook&&o.codeBook.userData?o.codeBook.userData.cluePlane:null;
     const target=o.codeBook?(r100RevealWorldPos(o.codeBook)||r100WorldPos(clue)||o.codeBook.getWorldPosition(new THREE.Vector3())):new THREE.Vector3(o.x,(o.level?UPPER_H:0)+1.1,o.y);
     const level=o.level||0;
-    const opts={toFov:46,dist:.85,track:()=>r100WorldPos(clue)||r100RevealWorldPos(o.codeBook)};
+    const opts={toFov:42,dist:1.1,track:()=>r100WorldPos(clue)||r100RevealWorldPos(o.codeBook)};
     r100StartFocus({x:target.x,y:target.z,level},()=>{
       if(o.codeBook&&o.codeBookBase&&!o.revealed){
         r100PlayBookReveal(o.codeBook,o.codeBookBase,()=>{o.revealed=true;finish()});
@@ -672,7 +647,7 @@
     if(room===100&&!dead&&!intro.on&&!r100CodeOpen&&!r100ReadOpen){
       const n=near();
       if(n){
-        if(n.type==="room100Panel"){openRoom100Code();return}
+        // no physical panel item; digitizer handles code entry
 
         if(n.type==="room100Book"){r100ReadBook(n);return}
         if(n.type==="room100Cabinet"){r100SearchCabinet(n);return}

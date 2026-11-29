@@ -484,8 +484,7 @@ addEventListener("keydown",e=>{
       if(r100s&&fuseCodeStr.toUpperCase()===r100s.code){
         r100s.solved=true;fuseCodeMsg="ACCEPTED — digitizer online.";fuseStatus("Code accepted. Open a red lock.");
         if(typeof r100RenderFound==="function")r100RenderFound();
-        const panel=items.find(o=>o.type==="room100Panel");
-        if(panel&&panel.screen&&typeof r100PanelTexture==="function"){panel.screen.material.map.dispose();panel.screen.material.map=r100PanelTexture();panel.screen.material.needsUpdate=true}
+        // no physical panel screen
       }else{fuseCodeStr="";fuseCodeMsg="Rejected. Check the books.";}
       fuseDraw();return;
     }
