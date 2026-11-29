@@ -10,9 +10,59 @@
   let room100State=null;
   let r100CodeOpen=false,r100PrevPaused=false,r100Attempt="";
   let r100ReadState=null,r100ReadOpen=false;
+  let r100Focus=null,r100FocusPrevPaused=false;
 
   const r100Pick=a=>a[irand(0,a.length-1)];
   const r100Copy=o=>JSON.parse(JSON.stringify(o));
+  const r100Smooth=t=>t*t*(3-2*t);
+
+  function r100AddFound(slot,char,title){
+    if(!room100State||slot<0)return;
+    if(!room100State.found)room100State.found=[];
+    if(room100State.found.some(f=>f.slot===slot))return;
+    room100State.found.push({slot,char,title});
+    r100RenderFound();
+  }
+  function r100RenderFound(){
+    const el=$("room100Found");if(!el)return;
+    const found=room===100&&room100State&&room100State.found?room100State.found:[];
+    if(!found.length){el.style.display="none";el.textContent="";return}
+    el.style.display="block";
+    el.textContent="BOOK CLUES\n"+found.slice().sort((a,b)=>a.slot-b.slot).map(f=>String(f.slot+1)+" = "+f.char).join("\n");
+  }
+
+  function r100StartFocus(o,onDone){
+    const bx=o.x,by=(o.level?UPPER_H:0)+.12,bz=o.y;
+    let dx=player.x-bx,dz=player.y-bz,len=Math.hypot(dx,dz);
+    if(len<.001){dx=0;dz=1}else{dx/=len;dz/=len}
+    const toPos=new THREE.Vector3(bx+dx*.42,by+.42,bz+dz*.42);
+    const look=new THREE.Matrix4().lookAt(toPos,new THREE.Vector3(bx,by,bz),camera.up);
+    const toQuat=new THREE.Quaternion().setFromRotationMatrix(look);
+    r100Focus={fromPos:camera.position.clone(),fromQuat:camera.quaternion.clone(),fromFov:camera.fov,
+      toPos,toQuat,toFov:50,start:performance.now(),dur:780,onDone,done:false};
+    r100FocusPrevPaused=paused;paused=true;
+    document.exitPointerLock&&document.exitPointerLock();
+  }
+  function r100ClearFocus(restorePause=true){
+    if(!r100Focus)return;
+    if(restorePause&&!r100ReadOpen)paused=r100FocusPrevPaused;
+    if(camera.fov!==74){camera.fov=74;camera.updateProjectionMatrix()}
+    r100Focus=null;
+  }
+  function r100TickFocus(){
+    if(!r100Focus)return;
+    if(!r100Focus.done){
+      const k=r100Smooth(clamp((performance.now()-r100Focus.start)/r100Focus.dur,0,1));
+      camera.position.lerpVectors(r100Focus.fromPos,r100Focus.toPos,k);
+      camera.quaternion.slerpQuaternions(r100Focus.fromQuat,r100Focus.toQuat,k);
+      const fov=r100Focus.fromFov+(r100Focus.toFov-r100Focus.fromFov)*k;
+      if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
+      if(k>=1){r100Focus.done=true;const cb=r100Focus.onDone;r100Focus.onDone=null;if(cb)cb()}
+    }else{
+      camera.position.copy(r100Focus.toPos);camera.quaternion.copy(r100Focus.toQuat);
+    }
+    flashLight.position.copy(camera.position);
+  }
 
   function r100MakeState(){
     const types=["L","N","L","N","L","N"];
@@ -21,7 +71,7 @@
     const noteSlots=[false,false,false,false,false,false];
     noteSlots[r100Pick([0,2,4])]=true;
     noteSlots[r100Pick([1,3,5])]=true;
-    return {room:100,code,glyph,types,noteSlots,solved:false,books:[],cabinets:[],attempt:r100Attempt||""};
+    return {room:100,code,glyph,types,noteSlots,solved:false,books:[],cabinets:[],found:[],attempt:r100Attempt||""};
   }
 
   function r100Free(x,y,level){
@@ -205,7 +255,7 @@
     const result=origBuildWorld.apply(this,arguments);
     if(custom.length){
       items=items.concat(custom);
-      for(const o of custom){if(!o.view){o.view=r100BuildMesh(o);world.add(o.view)}}
+      for(const o of custom){if(!o.view){o.view=r100BuildMesh(o);world.add(o.view)}if(o.taken&&o.view)o.view.visible=false}
     }
     return result;
   };
@@ -218,8 +268,9 @@
 
   const origGenerate=generate;
   generate=function(){
-    room100State=null;
+    r100ClearFocus(false);room100State=null;
     const result=origGenerate.apply(this,arguments);
+    r100RenderFound();
     return result;
   };
 
@@ -239,18 +290,23 @@
   const origRestoreRoom=restoreRoom;
   restoreRoom=function(s){
     if(s&&s.room100){room100State=s.room100;r100Attempt=s.room100.attempt||""}
-    return origRestoreRoom.apply(this,arguments);
+    const result=origRestoreRoom.apply(this,arguments);
+    r100RenderFound();
+    return result;
   };
 
   const origRestart=restart;
   restart=function(){
-    room100State=null;r100Attempt="";r100CodeOpen=false;r100ReadOpen=false;
-    return origRestart.apply(this,arguments);
+    r100ClearFocus(false);room100State=null;r100Attempt="";r100CodeOpen=false;r100ReadOpen=false;
+    const result=origRestart.apply(this,arguments);
+    r100RenderFound();
+    return result;
   };
 
   const origDraw3D=draw3D;
   draw3D=function(){
     const result=origDraw3D.apply(this,arguments);
+    if(r100Focus)r100TickFocus(arguments[0]||.016);
     if(room===100&&room100State){
       for(const o of items){
         if(o.type==="room100Cabinet"&&o.doors&&o.trays){
@@ -269,7 +325,8 @@
   const origUpdate=update;
   update=function(dt){
     const result=origUpdate.apply(this,arguments);
-    if(room===100&&!r100CodeOpen&&!r100ReadOpen&&msgT<=0){
+    if(room!==100){const el=$("room100Found");if(el&&el.style.display!=="none")el.style.display="none"}
+    if(room===100&&!r100CodeOpen&&!r100ReadOpen&&!r100Focus&&msgT<=0){
       const n=near();
       if(n){
         const labels={room100Panel:"E — Enter lock code",room100Note:"E — Read order note",room100Book:"E — Read book",room100Cabinet:o=>o&&o.open?"E — Search cabinet":"E — Open cabinet"};
@@ -283,13 +340,18 @@
 
   const origNear=near;
   near=function(){
-    if((r100CodeOpen||r100ReadOpen)&&room===100)return null;
+    if((r100CodeOpen||r100ReadOpen||r100Focus)&&room===100)return null;
+    if(room===100&&items.some(o=>o.type==="room100Book"&&o.taken)){
+      const all=items,kept=all.filter(o=>!(o.type==="room100Book"&&o.taken));
+      items=kept;
+      try{return origNear.apply(this,arguments)}finally{items=all}
+    }
     return origNear.apply(this,arguments);
   };
 
-  function r100OpenOverlay(id){
+  function r100OpenOverlay(id,prevPaused){
     const ov=$(id);if(!ov)return;
-    r100PrevPaused=paused;paused=true;
+    r100PrevPaused=prevPaused===undefined?paused:prevPaused;paused=true;
     ov.style.display="flex";
     document.exitPointerLock&&document.exitPointerLock();
   }
@@ -300,7 +362,7 @@
   function r100EnsureDOM(){
     if($("room100CodeOv"))return;
     const style=document.createElement("style");
-    style.textContent=".r100-slots{font:bold 44px monospace;letter-spacing:.14em;color:#ffd45e;margin:14px 0;white-space:nowrap}.r100-msg{min-height:20px;margin-top:10px;color:#ff9b7a;font-size:13px}";
+    style.textContent=".r100-slots{font:bold 44px monospace;letter-spacing:.14em;color:#ffd45e;margin:14px 0;white-space:nowrap}.r100-msg{min-height:20px;margin-top:10px;color:#ff9b7a;font-size:13px}#room100Found{display:none;position:fixed;left:14px;bottom:14px;padding:8px 11px;border:1px solid #3b6a75;border-radius:6px;background:rgba(5,12,15,.82);color:#9ef3df;font:13px/1.45 monospace;white-space:pre-line;pointer-events:none;z-index:7}";
     document.head.appendChild(style);
     const codeOv=document.createElement("div");
     codeOv.className="ov";codeOv.id="room100CodeOv";codeOv.style.display="none";
@@ -310,6 +372,8 @@
     readOv.className="ov";readOv.id="room100ReadOv";readOv.style.display="none";
     readOv.innerHTML='<div class="card" id="room100ReadCard"></div>';
     document.body.appendChild(readOv);
+    const found=document.createElement("div");
+    found.id="room100Found";document.body.appendChild(found);
   }
 
   function openRoom100Code(){
@@ -344,13 +408,13 @@
     }
   }
 
-  function r100OpenRead(html){
+  function r100OpenRead(html,prevPaused){
     r100EnsureDOM();
     $("room100ReadCard").innerHTML=html;
-    r100ReadOpen=true;r100OpenOverlay("room100ReadOv");
+    r100ReadOpen=true;r100OpenOverlay("room100ReadOv",prevPaused);
   }
   function closeRoom100Read(){
-    r100ReadOpen=false;r100ReadState=null;r100CloseOverlay("room100ReadOv");
+    r100ReadOpen=false;r100ReadState=null;r100CloseOverlay("room100ReadOv");r100ClearFocus(false);
   }
   function openRoom100Note(){
     if(!room100State)return;
@@ -372,8 +436,12 @@
     }else if(o.title==="Digitizer Manual"){
       body="The digitizer reads fuse states only. It cannot inspect the contents of a lock.";
     }
-    r100OpenRead('<h1>'+o.title+'</h1><p>'+body+'</p><div class="menuActions"><button onclick="closeRoom100Read()">BACK</button></div>');
     clickSnd&&clickSnd(true);
+    r100StartFocus(o,()=>{
+      o.taken=true;if(o.view)o.view.visible=false;
+      if(o.slot>=0)r100AddFound(o.slot,room100State.code[o.slot],o.title);
+      r100OpenRead('<h1>'+o.title+'</h1><p>'+body+'</p><div class="menuActions"><button onclick="closeRoom100Read()">BACK</button></div>',r100FocusPrevPaused);
+    });
   }
   function r100SearchCabinet(o){
     if(!o.open){o.open=true;say("Cabinet doors swing open. Press E again to search the trays.",2.6);return}
@@ -385,6 +453,7 @@
       const rec=room100State&&room100State.books&&room100State.books.find(x=>x.title===b.title);
       if(rec)rec.read=true;
       if(b.slot>=0){
+        r100AddFound(b.slot,room100State.code[b.slot],b.title);
         body+="<br><br><b>"+b.title+"</b> — a mixed red, orange and green code book. Position "+(b.slot+1)+" is <b>"+room100State.code[b.slot]+"</b>.";
       }else{
         body+="<br><br><b>"+b.title+"</b> — an old brown book. No character inside.";
@@ -413,7 +482,7 @@
     openFuseLock=function(){
       if(room===100){
         if(!room100State||!room100State.solved){
-          say("Digitizer offline — enter the six-character lock code first.",3.2);
+          say("Password required — enter the six-character lock code first.",3.2);
           return false;
         }
         say("Digitizer cannot see inside locks — only fuse states.",2.6);
@@ -444,6 +513,11 @@
       }
       return;
     }
+    if(r100Focus&&!r100ReadOpen){
+      e.preventDefault();e.stopImmediatePropagation();
+      if(e.key==="Escape")r100ClearFocus(true);
+      return;
+    }
     if(r100ReadOpen){
       e.preventDefault();e.stopImmediatePropagation();
       if(e.key==="Escape"||e.key==="Enter")closeRoom100Read();
@@ -468,6 +542,7 @@
       ...items.filter(o=>o.type==="room100Book"&&o.slot>=0).map(o=>({title:o.title,slot:o.slot,char:room100State.code[o.slot]})),
       ...items.filter(o=>o.type==="room100Cabinet").flatMap(c=>(c.books||[]).filter(b=>b.slot>=0).map(b=>({title:b.title,slot:b.slot,char:room100State.code[b.slot]})))
     ],
-    cabinetTrays:()=>items.filter(o=>o.type==="room100Cabinet").map(o=>({trays:o.trayItems.slice(),books:o.books.map(b=>({...b}))}))
+    cabinetTrays:()=>items.filter(o=>o.type==="room100Cabinet").map(o=>({trays:o.trayItems.slice(),books:o.books.map(b=>({...b}))})),
+    found:()=>room100State&&room100State.found.slice()
   };
 })();
