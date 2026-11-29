@@ -141,7 +141,7 @@ function startOnline(){
   AC.resume();multiplayer=true;onlineMode=true;mpSeq=0;mpSendT=0;
   for(const id of [...peers.keys()])mpRemove(id);
   activeSlot=1;autoSaveT=0;openSocialLobby();
-  $("mpChat").style.display="block";
+  syncChatUI();
   chatAdd("Joining online room "+code+" as "+myName+". Press T to chat.");
   say("Online lobby — room "+code+". Walk into the glowing circle to join a world.",4);
   initOnline(code);
@@ -169,7 +169,7 @@ function startMultiplayer(){
   AC.resume();multiplayer=true;mpSeq=0;mpSendT=0;
   for(const id of [...peers.keys()])mpRemove(id);
   activeSlot=1;autoSaveT=0;openElevatorLobby("lan");initMP();
-  $("mpChat").style.display="block";chatAdd("Connected as "+myName+". Press T to chat.");
+  syncChatUI();chatAdd("Connected as "+myName+". Press T to chat.");
   say("Elevator lobby — waiting for everyone.",4);
 }
 function stopMultiplayer(){
@@ -178,7 +178,7 @@ function stopMultiplayer(){
   for(const id of [...peers.keys()])mpRemove(id);
   try{if(mpChannel)mpChannel.close()}catch(err){}
   try{if(mqttClient)mqttClient.end(true)}catch(err){}
-  mpChannel=null;mqttClient=null;onlineMode=false;mqttRoom="";multiplayer=false;$("mpChat").style.display="none";say("Multiplayer left.",2);
+  mpChannel=null;mqttClient=null;onlineMode=false;mqttRoom="";multiplayer=false;syncChatUI();say("Multiplayer left.",2);
 }
 function updateMultiplayer(dt){
   if(!multiplayer)return;

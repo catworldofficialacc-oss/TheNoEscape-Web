@@ -14,7 +14,7 @@ if($("aiIn"))$("aiIn").addEventListener("change",()=>{
 });
 function stopAI(){
   aiPartnerOn=false;aiWanted=false;aiApiKey="";aiHistory=[];aiBusy=false;if(aiParts){scene.remove(aiParts.g);aiParts=null}ai=null;syncAIButtons();
-  if(!multiplayer)$("mpChat").style.display="none";
+  if(!multiplayer)syncChatUI();
 }
 function spawnAI(){
   if(multiplayer){say("AI partner is singleplayer only",2);return false}
@@ -25,7 +25,7 @@ function spawnAI(){
   ai={x:player.x,y:player.y,yaw:player.yaw,floorH:player.floorH||0,level:player.level||0,room,moving:false,animT:0,hiding:null,path:null,pathGoal:null,pathT:0,saidDoor:true,wasBig:false,commands:[],active:null,cmdT:0,waitT:0};
   aiParts.g.position.set(ai.x,ai.floorH,ai.y);aiParts.flash.visible=false;aiParts.rbeam.visible=false;aiParts.rlight.intensity=0;
   syncAIButtons();say("AI partner spawned",2);
-  $("mpChat").style.display="block";chatAdd("AI PARTNER joined. Press T to talk.");aiSay("I'm here. I'll collect keys, use doors, and hide from anything that hunts us.");
+  syncChatUI();chatAdd("AI PARTNER joined. Press T to talk.");aiSay("I'm here. I'll collect keys, use doors, and hide from anything that hunts us.");
   return true;
 }
 function toggleAIPartner(){

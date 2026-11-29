@@ -1,4 +1,29 @@
 /* The No Escape — Chat log and AI provider/model helpers */
+let chatHidden=false,lastChatUIKey="";
+try{chatHidden=localStorage.getItem("tneChatHidden")==="1"}catch(err){}
+function chatActive(){return !!(multiplayer||aiPartnerOn)}
+function syncChatUI(){
+  const panel=$("mpChat"),btn=$("chatToggleBtn");if(!panel||!btn)return;
+  const active=chatActive();
+  const blocked=!!menuOn||["menuOv","settingsOv","howOv","addonOv"].some(id=>{const e=$(id);return e&&e.style.display==="flex"});
+  const visible=active&&!blocked&&!chatHidden;
+  const key=[active,blocked,chatHidden].join("|");
+  if(key===lastChatUIKey)return;
+  lastChatUIKey=key;
+  panel.style.display=visible?"block":"none";
+  btn.style.display=active&&!blocked?"block":"none";
+  btn.textContent=chatHidden?"CHAT":"HIDE";
+  btn.setAttribute("aria-label",chatHidden?"Show chat":"Hide chat");
+  btn.setAttribute("aria-pressed",chatHidden?"false":"true");
+  document.body.classList.toggle("chatOpen",visible);
+}
+function setChatVisible(on){
+  chatHidden=!on;
+  try{localStorage.setItem("tneChatHidden",chatHidden?"1":"0")}catch(err){}
+  syncChatUI();
+  if(on&&chatActive()){try{$("chatIn").focus()}catch(err){}}
+}
+function toggleChat(){setChatVisible(chatHidden)}
 function lerpAngle(a,b,t){const d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*t}
 function chatAdd(text){
   const l=$("chatLog");if(!l)return null;
@@ -135,7 +160,7 @@ async function aiRespond(t){
     aiSay(say);aiRunControl(aiFallbackActions(msg),say)
   }finally{aiBusy=false}
 }
-function openChat(){if(!multiplayer&&!aiPartnerOn)return;$("mpChat").style.display="block";$("chatIn").focus()}
+function openChat(){if(!chatActive())return;setChatVisible(true)}
 function sendChat(){
   const i=$("chatIn"),t=censorText((i.value||"").trim());if(!t)return;
   if(multiplayer)mpSend({type:"chat",text:t});else aiRespond(t);

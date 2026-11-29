@@ -89,6 +89,7 @@ function applyTouchUI(){
   const inLobby=typeof socialLobby!=="undefined"&&socialLobby;
   const on=layoutEdit||(mobileControls&&(started||inLobby)&&!paused&&!menuOn&&!dead&&!intro.on&&!replay&&!freeCam&&
     $("settingsOv").style.display!=="flex"&&$("howOv").style.display!=="flex"&&$("menuOv").style.display!=="flex"&&$("addonOv").style.display!=="flex");
+  if(typeof syncChatUI==="function")syncChatUI();
   if(layoutEdit&&!lastLayoutEdit&&innerWidth<SMALL_LAYOUT_W){touchLayout=responsiveTouchLayout();applyTouchLayout()}
   lastLayoutEdit=layoutEdit;
   const key=(on?"1":"0")+(layoutEdit?"1":"0");
