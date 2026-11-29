@@ -280,9 +280,9 @@
     const hidden=[0,1,2,3,4,5].filter(i=>!s.noteSlots[i]);
     const looseClues=hidden.slice(0,2);
     const cabClues=hidden.slice(2,4);
-    // Every code book is either on the second-floor floor or inside a second-floor cabinet.
+    // Every code book is on a floor or inside a cabinet; cabinets exist on both floors.
     const looseSpots=[
-      [3.3,10.4,1],[6.4,11.1,1],[9.2,12.8,1],[12.4,10.4,1],[16.7,11.2,1],[7.2,16.2,1]
+      [3.3,7.4,0],[9.2,12.8,1],[6.4,9.1,0],[12.4,6.4,0],[16.7,5.2,0],[7.2,16.2,1]
     ];
     const looseDefs=[
       ...looseClues.map((slot,i)=>({title:BOOK_TITLES[i],slot})),
@@ -294,7 +294,7 @@
     });
 
     // Two cabinets, each with two book trays (one clue, one filler) and random loose trays.
-    const cabSpots=[[5.4,12.4,1],[11.8,9.4,1]];
+    const cabSpots=[[5.4,12.4,0],[11.8,9.4,1]];
     const cabDefs=[
       {clue:{title:BOOK_TITLES[6],slot:cabClues[0]},filler:{title:BOOK_TITLES[8],slot:-1}},
       {clue:{title:BOOK_TITLES[7],slot:cabClues[1]},filler:{title:BOOK_TITLES[9],slot:-1}}
