@@ -5,7 +5,8 @@ function near(){
     if(o.type==="drawer"&&o.taken)continue;
     if((o.level||0)!==lv)continue;
     const d=Math.hypot(o.x-player.x,o.y-player.y);
-    if(d<1.25&&d<bd){bd=d;best=o}
+    const range=o.type==="room100Cabinet"?2.8:(o.type==="room100Book"||o.type==="room100Panel")?2.2:1.25;
+    if(d<range&&d<bd){bd=d;best=o}
   }
   for(const d of mainDoors){
     if(!d.front||!locked||(d.level||0)!==lv)continue;

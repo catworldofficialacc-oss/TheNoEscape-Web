@@ -8,7 +8,7 @@ function updateFloor(dt){
     ground=UPPER_H*t;
     if(t>.985)player.level=1;else if(t<.015)player.level=0;
   }else{
-    const overHole=typeof END_HOLE!=="undefined"&&player.x>END_HOLE.x0+.2&&player.x<END_HOLE.x1-.2&&player.y>END_HOLE.y0+.2&&player.y<END_HOLE.y1-.2;
+    const overHole=typeof END_HOLE!=="undefined"&&player.x>END_HOLE.x0+.55&&player.x<END_HOLE.x1-.55&&player.y>END_HOLE.y0+.55&&player.y<END_HOLE.y1-.55;
     const onUpper=player.level===1||player.floorH>UPPER_H*.55;
     ground=(onUpper&&!overHole)?UPPER_H:0;
     if(ground===UPPER_H)player.level=1;

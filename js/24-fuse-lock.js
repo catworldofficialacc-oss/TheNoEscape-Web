@@ -2,6 +2,7 @@
 let fuseOpen=false,fusePrevPaused=false,fuseRoom=0;
 let fuseDone=0,fuseActive=-1,fuseEnding=false,fuseDrag=false,fuseOffX=0,fuseOffY=0;
 let fuseFails=0,fuseStatusText="";
+let fuseCodeStr="",fuseCodeMsg="";
 let fuseArmed=[],fuseShape=null,fuseLockShape={},fuseCamSave=null,fuseCrouchSave=false;
 let fuseScreenGroup=null,fuseScreenMesh=null,fuseScreenCursor={x:0,y:0,on:false},fuseZoom=null;
 let fuseTimeLeft=90000,fuseTimerEnd=0,fuseTimerRunning=false,fuseTimerWarned=false,fuseLastShownSec=-1;
@@ -63,7 +64,8 @@ function fuseTimerReset(){fuseTimeLeft=FUSE_TIMER_MS;fuseTimerEnd=0;fuseTimerRun
 function fuseTimerPause(){if(fuseTimerRunning){fuseTimeLeft=Math.max(0,fuseTimerEnd-performance.now());fuseTimerRunning=false}}
 function fuseTimerResume(){if(fuseTimeLeft<=0)fuseTimeLeft=FUSE_TIMER_MS;fuseTimerEnd=performance.now()+fuseTimeLeft;fuseTimerRunning=true;fuseLastShownSec=-1}
 function fuseTimerTick(){
-  if(!fuseOpen||fuseZoom||fuseEnding||dead||fuseWarn||fuseBlast||!fuseTimerRunning)return;
+  const r100sT=window.room100Puzzle&&room100Puzzle.state?room100Puzzle.state():null;
+  if(!fuseOpen||fuseZoom||fuseEnding||dead||fuseWarn||fuseBlast||!fuseTimerRunning||(r100sT&&!r100sT.solved))return;
   const left=fuseTimerRemaining();fuseTimeLeft=left;
   if(left<=0){fuseOverheat();return}
   const sec=Math.ceil(left/1000);
@@ -124,7 +126,7 @@ function fuseResetFuse(){fuseDrag=false;fuse={...FUSE_START};fuse.y=(fuseCenter(
 function resetFusePuzzle(close=false){
   if(close)closeFuseLock(true);
   fuseRoom=0;fuseDone=0;fuseActive=-1;fuseEnding=false;fuseFails=0;fuseTimerReset();fuseWarn=false;fuseWarnKind="wall";fuseBlast=false;fuseMoveT=0;
-  fuseArmed=fuseRandomArmed();fuseLockShape={};fuseShape=null;fuseLockState={};
+  fuseArmed=fuseRandomArmed();fuseLockShape={};fuseShape=null;fuseLockState={};fuseCodeStr="";fuseCodeMsg="";
   for(let i=1;i<=12;i++)fuseLockState[i]=fuseArmed.includes(i)?"armed":"safe";
   fuseResetFuse();fuseDraw();
 }
@@ -228,6 +230,25 @@ function fuseDraw(){
 
   ctx.fillStyle="#05080a";ctx.fillRect(84,234,660,350);
   ctx.strokeStyle="#1d2a33";ctx.strokeRect(84,234,660,350);
+  // Code gate: digitizer requires lock code to see inside locks.
+  const r100s=window.room100Puzzle&&room100Puzzle.state?room100Puzzle.state():null;
+  const solved=!!(r100s&&r100s.solved);
+  if(!solved){
+    ctx.save();ctx.fillStyle="rgba(0,0,0,.72)";ctx.fillRect(84,234,660,350);
+    ctx.strokeStyle="#ff5a3c";ctx.lineWidth=2;ctx.strokeRect(98,248,632,322);
+    ctx.fillStyle="#ffd45e";ctx.font="bold 34px monospace";ctx.textAlign="center";
+    ctx.fillText("PASSWORD REQUIRED",414,320);
+    ctx.fillStyle="#dceaf2";ctx.font="20px monospace";
+    ctx.fillText("Enter the 6-character lock code",414,360);
+    ctx.fillStyle="#9ef3df";ctx.font="bold 44px monospace";
+    const shown=[0,1,2,3,4,5].map(i=>fuseCodeStr[i]||"_").join(" ");
+    ctx.fillText(shown,414,425);
+    ctx.fillStyle=fuseCodeMsg.indexOf("ACCEPTED")>=0?"#31e46d":"#ff9b7a";ctx.font="18px monospace";
+    ctx.fillText(fuseCodeMsg||"Type code on keyboard, Enter to submit, Backspace to edit",414,470);
+    ctx.fillStyle="#7d8b95";ctx.font="14px monospace";
+    ctx.fillText("Password required — enter the six-character lock code first.",414,520);
+    ctx.restore();ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  } else {
   ctx.save();ctx.translate(FUSE_TX,FUSE_TY);ctx.scale(FUSE_SCALE,FUSE_SCALE);
   const drawBand=(sign)=>{
     ctx.beginPath();
@@ -258,6 +279,7 @@ function fuseDraw(){
     ctx.fillText("CLICK A RED LOCK",(FUSE_X0+FUSE_X1)/2,130);ctx.textAlign="left";
   }
   ctx.restore();
+  }
 
   ctx.fillStyle="#0d1419";ctx.fillRect(760,234,240,350);
   ctx.strokeStyle="#1d2a33";ctx.strokeRect(760,234,240,350);
@@ -436,6 +458,8 @@ addEventListener("pointerdown",e=>{
   e.preventDefault();e.stopImmediatePropagation();
   if(fuseButtonAt(p,FUSE_BTN_CLOSE)){closeFuseLock();return}
   if(fuseButtonAt(p,FUSE_BTN_RESET)){resetFuseLock();return}
+  const r100s=window.room100Puzzle&&room100Puzzle.state?room100Puzzle.state():null;
+  if(!(r100s&&r100s.solved)){fuseCodeMsg=fuseCodeMsg||"Type the lock code first.";fuseDraw();return}
   const lock=fuseLockAt(p);
   if(lock>0){fuseSelectLock(lock);return}
   if(fuseFuseAt(p)){
@@ -450,6 +474,24 @@ addEventListener("keydown",e=>{
   if(!fuseOpen)return;
   e.preventDefault();e.stopImmediatePropagation();
   if(fuseWarn||fuseBlast)return;
+  const r100s=window.room100Puzzle&&room100Puzzle.state?room100Puzzle.state():null;
+  const solved=!!(r100s&&r100s.solved);
+  if(!solved){
+    if(e.key==="Escape"){closeFuseLock();return}
+    if(e.key==="Backspace"){fuseCodeStr=fuseCodeStr.slice(0,-1);fuseCodeMsg="";fuseDraw();return}
+    if(e.key==="Enter"){
+      if(fuseCodeStr.length!==6){fuseCodeMsg="Six characters are required.";fuseDraw();return}
+      if(r100s&&fuseCodeStr.toUpperCase()===r100s.code){
+        r100s.solved=true;fuseCodeMsg="ACCEPTED — digitizer online.";fuseStatus("Code accepted. Open a red lock.");
+        if(typeof r100RenderFound==="function")r100RenderFound();
+        const panel=items.find(o=>o.type==="room100Panel");
+        if(panel&&panel.screen&&typeof r100PanelTexture==="function"){panel.screen.material.map.dispose();panel.screen.material.map=r100PanelTexture();panel.screen.material.needsUpdate=true}
+      }else{fuseCodeStr="";fuseCodeMsg="Rejected. Check the books.";}
+      fuseDraw();return;
+    }
+    if(/^[a-zA-Z0-9]$/.test(e.key)&&fuseCodeStr.length<6){fuseCodeStr+=e.key.toUpperCase();fuseCodeMsg="";fuseDraw();return}
+    return;
+  }
   if(e.key==="Escape")closeFuseLock();
   else if(e.key.toLowerCase()==="r")resetFuseLock();
 },true);

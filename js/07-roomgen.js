@@ -31,7 +31,7 @@ let settingsBack="title",howBack="title",encounterDone=new Set();
 let rush={state:"wait",t:0,x:-3,banishing:false,sink:0},msgT=0,clock=0,exitMsgT=0,fx=[],intro={on:false,t:0},introSeen=false,keyCount=0,keysNeed=0,rushRuns=0,ambRuns=0,hasCross=false,cross={on:false,t:0,dur:2.4},crP=0,crTouchT=0,lpx=2.5,lpy=10.5,trail=[{x:2.5,y:10.5,level:0,t:0}],crats=[],amb={state:"wait",t:1e9,x:-3,dir:1,passes:0,total:0,banishing:false,sink:0},nextAmb=3,postRush=false,darkRoom=false,nextRush=2;
 const player={x:2.5,y:CY+.5,r:.28,speed:3.2,yaw:0,pitch:0,level:0,floorH:0};
 let noclip=false,freeCam=false,freePos=new THREE.Vector3(2.5,1.62,CY+.5),freeYaw=0,freePitch=0;
-let recording=false,replay=false,recFrames=[],recRooms=new Map(),recRoomKey="",recAccum=0,replayT=0,replayIdx=0,replayCamFree=true,liveBeforeReplay=null,replaySnapKey="",replayPaused=false,replayLoop=false,replayIn=0,replayOut=0;
+let recording=false,replay=false,recFrames=[],recRooms=new Map(),recRoomKey="",recAccum=0,replayT=0,replayIdx=0,replayCamFree=true,liveBeforeReplay=null,replaySnapKey="",replayPaused=false,replayLoop=false,replayIn=0,replayOut=0,replayCine=null,recRoom=0,replayCineKind="";
 const MP_KEY="doors3d_mp_v1";
 function mpRndId(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 const myID=mpRndId();
@@ -53,17 +53,15 @@ const META_KEY="doors3d_meta_v1",SESS_KEY="doors3d_session_v1_";
 function rollAdminCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<7;i++)s+=a[(Math.random()*a.length)|0];return s}
 // One hidden master gate for every secret tool. Spaces and dashes are ignored when entered.
 let secretUnlocked=false;
-const TOUCH_LAYOUT_VERSION=3;
+const TOUCH_LAYOUT_VERSION=2;
 const SMALL_LAYOUT_W=900;
-function hasTouchInput(){return document.documentElement.classList.contains("touch")||matchMedia("(pointer: coarse)").matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)}
-function syncTouchMode(){document.documentElement.classList.toggle("touch",hasTouchInput()||mobileControls)}
-const DEFAULT_TOUCH_LAYOUT={joystick:{left:55.82421875,bottom:141.28125,w:181.83203125,h:172.55078125},E:{right:95.83203125,bottom:135.12109375,w:159.6875,h:159.12890625},LIGHT:{right:247.40625,bottom:79.15625,w:79.453125,h:80.453125},SPRINT:{left:55.82421875,bottom:338.83203125,w:79.453125,h:80.453125},CROUCH:{right:95.83203125,bottom:310.24921875,w:79.453125,h:80.453125},look:{right:1.203125,top:-3.07421875,w:48,h:100,pct:true}};
+const DEFAULT_TOUCH_LAYOUT={joystick:{left:55.82421875,bottom:141.28125,w:181.83203125,h:172.55078125},E:{right:95.83203125,bottom:135.12109375,w:159.6875,h:159.12890625},LIGHT:{right:247.40625,bottom:79.15625,w:79.453125,h:80.453125},look:{right:1.203125,top:-3.07421875,w:48,h:100,pct:true}};
 function responsiveTouchLayout(){
   const W=Math.max(280,innerWidth),bottom=clamp(innerHeight*.11,58,92);
-  const jw=clamp(W*.30,86,132),lw=clamp(W*.16,46,72),gap=8;
-  return {joystick:{left:16,bottom,w:jw,h:jw},E:{right:16,bottom,w:jw,h:jw},LIGHT:{right:16+jw+gap,bottom:bottom+14,w:lw,h:lw},SPRINT:{left:16,bottom:bottom+jw+14,w:lw,h:lw},CROUCH:{right:16,bottom:bottom+jw+14,w:lw,h:lw},look:{right:0,top:0,w:48,h:100,pct:true}};
+  const jw=clamp(W*.30,100,132),lw=clamp(W*.17,54,72),gap=10;
+  return {joystick:{left:16,bottom,w:jw,h:jw},E:{right:16,bottom,w:jw,h:jw},LIGHT:{right:16+jw+gap,bottom:bottom+14,w:lw,h:lw},look:{right:0,top:0,w:48,h:100,pct:true}};
 }
-const LAYOUT_IDS={joystick:"joyBase",E:"tE",LIGHT:"tF",SPRINT:"tSprint",CROUCH:"tCrouch",look:"touchLook"};
+const LAYOUT_IDS={joystick:"joyBase",E:"tE",LIGHT:"tF",look:"touchLook"};
 let touchLayout=JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT)),layoutEdit=false;
 function normalizeLayout(x){
   const out=JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
@@ -95,13 +93,12 @@ try{
   const m=JSON.parse(localStorage.getItem(META_KEY)||"{}");
   coins=Math.max(0,+m.coins||0);slotsUnlocked=Math.max(3,+m.slots||3);
   brightness=clamp(+m.brightness||1,.3,3);volume=clamp(typeof m.volume==="number"?m.volume:1,0,1);flashColor=m.flashColor||"#5a6066";avatarGender=m.avatarGender==="female"?"female":"male";
-  playerName=cleanName(m.playerName);myName=playerName;mobileControls=hasTouchInput()||!!m.mobileControls;movementLag=m.movementLag!==false;filmStaticOn=m.filmStatic===true;
+  playerName=cleanName(m.playerName);myName=playerName;mobileControls=!!m.mobileControls;movementLag=m.movementLag!==false;filmStaticOn=m.filmStatic===true;
   aiProviderChoice=m.aiProvider||"groq";aiModel=typeof m.aiModel==="string"?m.aiModel:"";
   if(/^(llama-3\.3-70b-versatile|llama-3\.1-8b-instant|llama3-70b-8192|llama3-8b-8192)$/.test(aiModel))aiModel="";
   if(m.touchLayoutVersion===TOUCH_LAYOUT_VERSION&&m.touchLayout)touchLayout=normalizeLayout(m.touchLayout);
   else touchLayout=JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
 }catch(err){}
-syncTouchMode();
 function applySettings(){
   cfg.vis=brightness;masterGain.gain.value=volume;
   const c=new THREE.Color(flashColor);flashGreyMat.color.copy(c);flashDarkGreyMat.color.copy(c).multiplyScalar(.48);
@@ -215,7 +212,11 @@ function buildWorld(){
   cells.forEach(([x,y],i)=>{
     dummy.position.set(x+.5,WALL_H/2,y+.5);dummy.updateMatrix();walls.setMatrixAt(i,dummy.matrix);
     dummy.position.set(x+.5,.09,y+.5);dummy.updateMatrix();base.setMatrixAt(i,dummy.matrix);
-    if(upperBase){dummy.position.set(x+.5,UPPER_H+.09,y+.5);dummy.updateMatrix();upperBase.setMatrixAt(i,dummy.matrix)}
+    if(upperBase){
+      const inHole=room===100&&x+.5>END_HOLE.x0&&x+.5<END_HOLE.x1&&y+.5>END_HOLE.y0&&y+.5<END_HOLE.y1;
+      if(!inHole){dummy.position.set(x+.5,UPPER_H+.09,y+.5);dummy.updateMatrix();upperBase.setMatrixAt(i,dummy.matrix)}
+      else{dummy.position.set(0,-999,0);dummy.updateMatrix();upperBase.setMatrixAt(i,dummy.matrix)}
+    }
   });
   walls.instanceMatrix.needsUpdate=base.instanceMatrix.needsUpdate=true;world.add(walls,base);
   if(upperBase){upperBase.instanceMatrix.needsUpdate=true;world.add(upperBase)}
@@ -224,9 +225,24 @@ function buildWorld(){
     const hy=UPPER_H-.09;
     const sx0=STAIRS.x0-.6,sx1=STAIRS.x1+.6,sz0=STAIRS.y0,sz1=STAIRS.y1;
     box(floorMat,sx0/2,hy,ROWS/2,sx0,.18,ROWS);
-    box(floorMat,(sx1+COLS)/2,hy,ROWS/2,COLS-sx1,.18,ROWS);
     box(floorMat,(sx0+sx1)/2,hy,sz0/2,sx1-sx0,.18,sz0);
     box(floorMat,(sx0+sx1)/2,hy,(sz1+ROWS)/2,sx1-sx0,.18,ROWS-sz1);
+    // Upper floor right of stairs, with a real cutout for the end hole.
+    const hx0=END_HOLE.x0,hx1=END_HOLE.x1,hy0=END_HOLE.y0,hy1=END_HOLE.y1;
+    box(floorMat,(sx1+COLS)/2,hy,hy0/2,COLS-sx1,.18,hy0);
+    box(floorMat,(sx1+COLS)/2,hy,(hy1+ROWS)/2,COLS-sx1,.18,ROWS-hy1);
+    box(floorMat,(sx1+hx0)/2,hy,(hy0+hy1)/2,hx0-sx1,.18,hy1-hy0);
+    box(floorMat,(hx1+COLS)/2,hy,(hy0+hy1)/2,COLS-hx1,.18,hy1-hy0);
+    // Visible hole rim and dark pit.
+    const rim=M.metalTrim||darkMat;
+    box(rim,(hx0+hx1)/2,hy,hy0+.04,hx1-hx0+.08,.22,.08);
+    box(rim,(hx0+hx1)/2,hy,hy1-.04,hx1-hx0+.08,.22,.08);
+    box(rim,hx0+.04,hy,(hy0+hy1)/2,.08,.22,hy1-hy0+.08);
+    box(rim,hx1-.04,hy,(hy0+hy1)/2,.08,.22,hy1-hy0+.08);
+    const pit=new THREE.Mesh(new THREE.BoxGeometry(hx1-hx0-.08,UPPER_H+.5,hy1-hy0-.08),new THREE.MeshBasicMaterial({color:0x000000}));
+    pit.position.set((hx0+hx1)/2,UPPER_H/2-.35,(hy0+hy1)/2);world.add(pit);
+    const pitGlow=new THREE.Mesh(new THREE.PlaneGeometry(hx1-hx0-.12,hy1-hy0-.12),new THREE.MeshBasicMaterial({color:0x220000,transparent:true,opacity:.45,side:THREE.DoubleSide}));
+    pitGlow.rotation.x=-Math.PI/2;pitGlow.position.set((hx0+hx1)/2,.03,(hy0+hy1)/2);world.add(pitGlow);
     const dx=STAIRS.x1-STAIRS.x0,ry=(STAIRS.y0+STAIRS.y1)/2,rw=STAIRS.y1-STAIRS.y0;
     const ramp=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(dx,UPPER_H)+.2,.16,rw),floorMat);
     ramp.rotation.z=Math.atan2(UPPER_H,dx);ramp.position.set((STAIRS.x0+STAIRS.x1)/2,UPPER_H/2-.08,ry);world.add(ramp);

@@ -438,7 +438,7 @@
     if(o.type==="room100Book"){
       const book=r100MakeCodeBook(o.slot);
       g.add(book);
-      g.position.y+=.06;g.scale.setScalar(1.5);
+      g.position.y+=.14;g.scale.setScalar(2.8);
       o.view=g;o.codeBook=book;o.aura=book.userData.aura;return g;
     }
     if(o.type==="room100Cabinet")return r100BuildRigCabinet(o);
@@ -561,7 +561,7 @@
   function r100EnsureDOM(){
     if($("room100CodeOv"))return;
     const style=document.createElement("style");
-    style.textContent=".r100-slots{font:bold 44px monospace;letter-spacing:.14em;color:#ffd45e;margin:14px 0;white-space:nowrap}.r100-msg{min-height:20px;margin-top:10px;color:#ff9b7a;font-size:13px}#room100Found{display:none;position:fixed;left:14px;bottom:56px;padding:8px 11px;border:1px solid #3b6a75;border-radius:6px;background:rgba(5,12,15,.82);color:#9ef3df;font:13px/1.45 monospace;white-space:pre-line;pointer-events:none;z-index:7}";
+    style.textContent=".r100-slots{font:bold 44px monospace;letter-spacing:.14em;color:#ffd45e;margin:14px 0;white-space:nowrap}.r100-msg{min-height:20px;margin-top:10px;color:#ff9b7a;font-size:13px}#room100Found{display:none;position:fixed;left:14px;bottom:56px;padding:14px 18px;border:1px solid #3b6a75;border-radius:6px;background:rgba(5,12,15,.82);color:#9ef3df;font:bold 52px/1.35 monospace;white-space:pre-line;pointer-events:none;z-index:7}";
     document.head.appendChild(style);
     const codeOv=document.createElement("div");
     codeOv.className="ov";codeOv.id="room100CodeOv";codeOv.style.display="none";
@@ -576,6 +576,7 @@
   }
 
   function openRoom100Code(){
+    if(typeof openFuseLock==="function"){openFuseLock();return}
     r100EnsureDOM();
     r100CodeOpen=true;r100Attempt="";r100RenderCode();
     $("room100CodeMsg").textContent="";
@@ -634,9 +635,9 @@
     const target=loose?(r100WorldPos(clue)||o.codeBook.getWorldPosition(new THREE.Vector3())):new THREE.Vector3(o.x,(o.level?UPPER_H:0)+.12,o.y);
     const level=o.level||0;
     const opts=loose?{
-      toPos:camera.position.clone(),toFov:42,
+      toPos:camera.position.clone(),toFov:46,
       track:()=>r100WorldPos(clue)
-    }:{toFov:42};
+    }:{toFov:46,dist:.7};
     r100StartFocus({x:target.x,y:target.z,level},()=>{
       if(loose)r100FlyBook(o,()=>r100PlayBookReveal(o.codeBook,o.codeBook.position.clone(),finish));
       else finish();
@@ -658,7 +659,7 @@
     const clue=o.codeBook&&o.codeBook.userData?o.codeBook.userData.cluePlane:null;
     const target=o.codeBook?(r100RevealWorldPos(o.codeBook)||r100WorldPos(clue)||o.codeBook.getWorldPosition(new THREE.Vector3())):new THREE.Vector3(o.x,(o.level?UPPER_H:0)+1.1,o.y);
     const level=o.level||0;
-    const opts={toFov:42,track:()=>r100WorldPos(clue)||r100RevealWorldPos(o.codeBook)};
+    const opts={toFov:46,dist:.85,track:()=>r100WorldPos(clue)||r100RevealWorldPos(o.codeBook)};
     r100StartFocus({x:target.x,y:target.z,level},()=>{
       if(o.codeBook&&o.codeBookBase&&!o.revealed){
         r100PlayBookReveal(o.codeBook,o.codeBookBase,()=>{o.revealed=true;finish()});
@@ -684,11 +685,8 @@
     const origOpenFuseLock=openFuseLock;
     openFuseLock=function(){
       if(room===100){
-        if(!room100State||!room100State.solved){
-          say("Password required — enter the six-character lock code first.",3.2);
-          return false;
-        }
-        say("Digitizer cannot see inside locks — only fuse states.",2.6);
+        if(room100State&&room100State.solved)
+          say("Digitizer cannot see inside locks — only fuse states.",2.6);
       }
       return origOpenFuseLock.apply(this,arguments);
     };
@@ -698,7 +696,7 @@
     const origStartCaveEnding=startCaveEnding;
     startCaveEnding=function(synced){
       if(!synced&&room===100&&(!room100State||!room100State.solved)){
-        say("The locks reject you — find the order note and enter the code.",3.2);
+        say("Password required — enter the six-character lock code first.",3.2);
         return false;
       }
       return origStartCaveEnding.apply(this,arguments);
