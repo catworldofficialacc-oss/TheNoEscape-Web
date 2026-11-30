@@ -268,12 +268,18 @@
     let dx=player.x-bx,dz=player.y-bz,len=Math.hypot(dx,dz);
     if(len<.001){dx=0;dz=1}else{dx/=len;dz/=len}
     const d=dist||.42;
-    const toPos=opts.toPos?opts.toPos.clone():new THREE.Vector3(bx+dx*d,by+d,bz+dz*d);
-    const aim=new THREE.Vector3(bx,by,bz);
+    let toPos, aim, toQuat;
+    if(opts.toPos){
+      toPos=opts.toPos.clone();
+      aim=opts.aim?opts.aim.clone():new THREE.Vector3(bx,by,bz);
+    } else {
+      toPos=new THREE.Vector3(bx+dx*d,by+d,bz+dz*d);
+      aim=new THREE.Vector3(bx,by,bz);
+    }
     const look=new THREE.Matrix4().lookAt(toPos,aim,camera.up);
-    const toQuat=new THREE.Quaternion().setFromRotationMatrix(look);
+    toQuat=new THREE.Quaternion().setFromRotationMatrix(look);
     r100Focus={fromPos:camera.position.clone(),fromQuat:camera.quaternion.clone(),fromFov:camera.fov,
-      toPos,toQuat,toFov:opts.toFov||50,start:performance.now(),dur:opts.dur||780,onDone,done:false,track:opts.track||null};
+      toPos,toQuat,toFov:opts.toFov||50,start:performance.now(),dur:opts.dur||780,onDone,done:false,track:opts.track||null,lockAtEnd:!!opts.lockAtEnd};
     r100FocusPrevPaused=paused;paused=true;
     document.exitPointerLock&&document.exitPointerLock();
   }
@@ -303,7 +309,7 @@
       if(k>=1){r100Focus.done=true;const cb=r100Focus.onDone;r100Focus.onDone=null;if(cb)cb()}
     }else{
       camera.position.copy(r100Focus.toPos);
-      if(!setTrackedLook())camera.quaternion.copy(r100Focus.toQuat);
+      if(!r100Focus.lockAtEnd){if(!setTrackedLook())camera.quaternion.copy(r100Focus.toQuat)}
     }
     flashLight.position.copy(camera.position);
   }
@@ -548,6 +554,10 @@
     document.body.appendChild(readOv);
     const found=document.createElement("div");
     found.id="room100Found";document.body.appendChild(found);
+    const hint=document.createElement("div");
+    hint.id="room100ReadHint";hint.style.cssText="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 16px;border:1px solid #3b6a75;border-radius:6px;background:rgba(5,12,15,.85);color:#9ef3df;font:14px monospace;z-index:8;pointer-events:none";
+    hint.textContent="Press E or Esc to close";
+    document.body.appendChild(hint);
   }
 
   function openRoom100Code(){
@@ -583,13 +593,11 @@
     }
   }
 
-  function r100OpenRead(html,prevPaused){
-    r100EnsureDOM();
-    $("room100ReadCard").innerHTML=html;
-    r100ReadOpen=true;r100OpenOverlay("room100ReadOv",prevPaused);
-  }
+  function r100OpenRead(){ /* no overlay - book fills screen */ }
   function closeRoom100Read(){
-    r100ReadOpen=false;r100ReadState=null;r100CloseOverlay("room100ReadOv");r100ClearFocus(false);
+    r100ReadOpen=false;r100ReadState=null;
+    const h=$("room100ReadHint");if(h)h.style.display="none";
+    r100ClearFocus(true);
   }
 
   function r100ReadBook(o){
@@ -602,21 +610,25 @@
       }
       if(o.slot>=0&&room100State)r100AddFound(o.slot,room100State.code[o.slot],o.title);
       o.taken=true;if(o.view)o.view.visible=false;
-      r100OpenRead('<div class="menuActions"><button onclick="closeRoom100Read()">BACK</button></div>',r100FocusPrevPaused);
+      r100ReadOpen=true;const h=$("room100ReadHint");if(h)h.style.display="block";
     };
     clickSnd&&clickSnd(true);
     const loose=o.codeBook&&o.codeBook.userData&&o.codeBook.userData.coverHinge;
     const clue=loose?o.codeBook.userData.cluePlane:null;
     const target=loose?(r100WorldPos(clue)||o.codeBook.getWorldPosition(new THREE.Vector3())):new THREE.Vector3(o.x,(o.level?UPPER_H:0)+.12,o.y);
     const level=o.level||0;
-    const opts=loose?{
-      toPos:camera.position.clone(),toFov:38,
-      track:()=>r100WorldPos(clue)
-    }:{toFov:42,dist:.9};
     r100StartFocus({x:target.x,y:target.z,level},()=>{
-      if(loose)r100FlyBook(o,()=>r100PlayBookReveal(o.codeBook,o.codeBook.position.clone(),finish));
-      else finish();
-    },target.y-(level?UPPER_H:0),undefined,opts);
+      const doReveal=()=>{
+        const cw=r100WorldPos(clue)||r100RevealWorldPos(o.codeBook)||target;
+        const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+        const tp=cw.clone().add(dir.multiplyScalar(-.18));tp.y=cw.y;
+        const look=new THREE.Matrix4().lookAt(tp,cw,camera.up);
+        r100Focus={fromPos:camera.position.clone(),fromQuat:camera.quaternion.clone(),fromFov:camera.fov,
+          toPos:tp,toQuat:new THREE.Quaternion().setFromRotationMatrix(look),toFov:22,start:performance.now(),dur:700,onDone:finish,done:false,track:()=>r100WorldPos(clue)||r100RevealWorldPos(o.codeBook),lockAtEnd:true};
+      };
+      if(loose)r100FlyBook(o,()=>r100PlayBookReveal(o.codeBook,o.codeBook.position.clone(),doReveal));
+      else doReveal();
+    },target.y-(level?UPPER_H:0),undefined,{toFov:45,dist:.7});
   }
   function r100SearchCabinet(o){
     if(!o.open){r100PlayCabinetOpen(o);say("Cabinet doors and trays swing open. Press E again to search.",2.6);return}
@@ -628,18 +640,25 @@
         if(rec)rec.read=true;
         if(b.slot>=0&&room100State)r100AddFound(b.slot,room100State.code[b.slot],b.title);
       }
-      r100OpenRead('<div class="menuActions"><button onclick="closeRoom100Read()">BACK</button></div>',r100FocusPrevPaused);
+      r100ReadOpen=true;const h=$("room100ReadHint");if(h)h.style.display="block";
     };
     clickSnd&&clickSnd(true);
     const clue=o.codeBook&&o.codeBook.userData?o.codeBook.userData.cluePlane:null;
     const target=o.codeBook?(r100RevealWorldPos(o.codeBook)||r100WorldPos(clue)||o.codeBook.getWorldPosition(new THREE.Vector3())):new THREE.Vector3(o.x,(o.level?UPPER_H:0)+1.1,o.y);
     const level=o.level||0;
-    const opts={toFov:42,dist:1.1,track:()=>r100WorldPos(clue)||r100RevealWorldPos(o.codeBook)};
     r100StartFocus({x:target.x,y:target.z,level},()=>{
+      const doReveal=()=>{
+        const cw=r100WorldPos(clue)||r100RevealWorldPos(o.codeBook)||target;
+        const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+        const tp=cw.clone().add(dir.multiplyScalar(-.18));tp.y=cw.y;
+        const look=new THREE.Matrix4().lookAt(tp,cw,camera.up);
+        r100Focus={fromPos:camera.position.clone(),fromQuat:camera.quaternion.clone(),fromFov:camera.fov,
+          toPos:tp,toQuat:new THREE.Quaternion().setFromRotationMatrix(look),toFov:22,start:performance.now(),dur:700,onDone:finish,done:false,track:()=>r100WorldPos(clue)||r100RevealWorldPos(o.codeBook),lockAtEnd:true};
+      };
       if(o.codeBook&&o.codeBookBase&&!o.revealed){
-        r100PlayBookReveal(o.codeBook,o.codeBookBase,()=>{o.revealed=true;finish()});
-      }else finish();
-    },target.y-(level?UPPER_H:0),undefined,opts);
+        r100PlayBookReveal(o.codeBook,o.codeBookBase,()=>{o.revealed=true;doReveal()});
+      }else doReveal();
+    },target.y-(level?UPPER_H:0),undefined,{toFov:45,dist:1.0});
   }
 
   const origInteract=interact;
@@ -696,7 +715,7 @@
     }
     if(r100ReadOpen){
       e.preventDefault();e.stopImmediatePropagation();
-      if(e.key==="Escape"||e.key==="Enter")closeRoom100Read();
+      if(e.key==="Escape"||e.key==="Enter"||e.key.toLowerCase()==="e")closeRoom100Read();
     }
   },true);
 
