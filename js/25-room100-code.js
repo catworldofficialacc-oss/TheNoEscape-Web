@@ -121,9 +121,11 @@
   function r100FlyBook(o,onDone){
     if(!o||!o.view)return onDone&&onDone();
     const from=o.view.position.clone(),fromRotY=o.view.rotation.y;
-    const yaw=player.yaw||0,fx=Math.cos(yaw),fz=Math.sin(yaw);
-    const to=new THREE.Vector3(player.x+fx*.85,(player.floorH||0)+1.15,player.y+fz*.85);
-    const toRotY=-yaw-Math.PI/2;
+    const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+    const to=camera.position.clone().add(dir.multiplyScalar(.75));
+    to.y-=.1;
+    // face the book toward camera
+    const toRotY=Math.atan2(camera.position.x-to.x,camera.position.z-to.z);
     const fly={o,from,to,fromRotY,toRotY,start:performance.now(),done:false,onDone};
     r100FlyBooks=r100FlyBooks.filter(f=>f.o!==o);
     r100FlyBooks.push(fly);
@@ -620,11 +622,13 @@
     r100StartFocus({x:target.x,y:target.z,level},()=>{
       const doReveal=()=>{
         const cw=r100WorldPos(clue)||r100RevealWorldPos(o.codeBook)||target;
-        const dir=new THREE.Vector3();camera.getWorldDirection(dir);
-        const tp=cw.clone().add(dir.multiplyScalar(-.18));tp.y=cw.y;
+        // put camera right in front of the clue plane, looking at it
+        const normal=new THREE.Vector3(0,0,1);
+        if(clue){clue.updateWorldMatrix(true,false);normal.set(0,0,1).applyQuaternion(clue.getWorldQuaternion(new THREE.Quaternion()))}
+        const tp=cw.clone().add(normal.multiplyScalar(.28));
         const look=new THREE.Matrix4().lookAt(tp,cw,camera.up);
         r100Focus={fromPos:camera.position.clone(),fromQuat:camera.quaternion.clone(),fromFov:camera.fov,
-          toPos:tp,toQuat:new THREE.Quaternion().setFromRotationMatrix(look),toFov:22,start:performance.now(),dur:700,onDone:finish,done:false,track:()=>r100WorldPos(clue)||r100RevealWorldPos(o.codeBook),lockAtEnd:true};
+          toPos:tp,toQuat:new THREE.Quaternion().setFromRotationMatrix(look),toFov:35,start:performance.now(),dur:700,onDone:finish,done:false,track:null,lockAtEnd:true};
       };
       if(loose)r100FlyBook(o,()=>r100PlayBookReveal(o.codeBook,o.codeBook.position.clone(),doReveal));
       else doReveal();
@@ -649,11 +653,12 @@
     r100StartFocus({x:target.x,y:target.z,level},()=>{
       const doReveal=()=>{
         const cw=r100WorldPos(clue)||r100RevealWorldPos(o.codeBook)||target;
-        const dir=new THREE.Vector3();camera.getWorldDirection(dir);
-        const tp=cw.clone().add(dir.multiplyScalar(-.18));tp.y=cw.y;
+        const normal=new THREE.Vector3(0,0,1);
+        if(clue){clue.updateWorldMatrix(true,false);normal.set(0,0,1).applyQuaternion(clue.getWorldQuaternion(new THREE.Quaternion()))}
+        const tp=cw.clone().add(normal.multiplyScalar(.28));
         const look=new THREE.Matrix4().lookAt(tp,cw,camera.up);
         r100Focus={fromPos:camera.position.clone(),fromQuat:camera.quaternion.clone(),fromFov:camera.fov,
-          toPos:tp,toQuat:new THREE.Quaternion().setFromRotationMatrix(look),toFov:22,start:performance.now(),dur:700,onDone:finish,done:false,track:()=>r100WorldPos(clue)||r100RevealWorldPos(o.codeBook),lockAtEnd:true};
+          toPos:tp,toQuat:new THREE.Quaternion().setFromRotationMatrix(look),toFov:35,start:performance.now(),dur:700,onDone:finish,done:false,track:null,lockAtEnd:true};
       };
       if(o.codeBook&&o.codeBookBase&&!o.revealed){
         r100PlayBookReveal(o.codeBook,o.codeBookBase,()=>{o.revealed=true;doReveal()});
