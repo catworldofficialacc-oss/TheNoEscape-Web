@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d2b3a"/>
+      <stop offset="0.45" stop-color="#2e6f6a"/>
+      <stop offset="0.75" stop-color="#8fc08a"/>
+      <stop offset="1" stop-color="#d9e7a8"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.72" cy="0.3" r="0.35">
+      <stop offset="0" stop-color="#fff4cf" stop-opacity="0.95"/>
+      <stop offset="0.35" stop-color="#ffe9a8" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f5d2a"/>
+      <stop offset="1" stop-color="#0e2413"/>
+    </linearGradient>
+    <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bcd9b0" stop-opacity="0"/>
+      <stop offset="1" stop-color="#bcd9b0" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect width="1600" height="900" fill="url(#sun)"/>
+  <circle cx="1150" cy="260" r="70" fill="#fff1c4" opacity="0.85"/>
+  <path d="M0 520 L180 420 L340 500 L520 380 L720 510 L920 430 L1120 520 L1320 400 L1600 500 L1600 900 L0 900 Z" fill="#1c3d33" opacity="0.55"/>
+  <path d="M0 560 L220 480 L440 560 L660 470 L900 560 L1140 490 L1380 570 L1600 500 L1600 900 L0 900 Z" fill="#173229" opacity="0.75"/>
+  <rect y="300" width="1600" height="320" fill="url(#haze)"/>
+  <!-- far trees -->
+  <g fill="#143024" opacity="0.85">
+    <path d="M80 640 L130 380 L180 640 Z"/><path d="M230 660 L270 420 L310 660 Z"/><path d="M420 650 L470 360 L520 650 Z"/>
+    <path d="M610 660 L650 430 L690 660 Z"/><path d="M820 650 L870 370 L920 650 Z"/><path d="M1010 660 L1050 420 L1090 660 Z"/>
+    <path d="M1250 640 L1300 390 L1350 640 Z"/><path d="M1450 660 L1490 420 L1530 660 Z"/>
+  </g>
+  <!-- mid trees -->
+  <g>
+    <g transform="translate(150,900)">
+      <rect x="-18" y="-420" width="36" height="420" fill="#2a1c12"/>
+      <ellipse cx="0" cy="-450" rx="140" ry="70" fill="#1f4f2b"/>
+      <ellipse cx="-70" cy="-380" rx="120" ry="58" fill="#276234"/>
+      <ellipse cx="80" cy="-390" rx="115" ry="54" fill="#1b4526"/>
+    </g>
+    <g transform="translate(1480,900)">
+      <rect x="-20" y="-460" width="40" height="460" fill="#291b11"/>
+      <ellipse cx="0" cy="-490" rx="155" ry="74" fill="#1d4a29"/>
+      <ellipse cx="85" cy="-410" rx="120" ry="56" fill="#255d32"/>
+      <ellipse cx="-80" cy="-420" rx="125" ry="58" fill="#1a4124"/>
+    </g>
+  </g>
+  <!-- Frank the long-neck silhouette -->
+  <g fill="#0c1f16" opacity="0.9" transform="translate(700,660) scale(1.05)">
+    <ellipse cx="0" cy="0" rx="150" ry="46"/>
+    <path d="M100 -18 C170 -60 200 -150 220 -230 C228 -262 260 -258 256 -224 C246 -140 220 -40 150 22 Z"/>
+    <ellipse cx="242" cy="-238" rx="26" ry="16"/>
+    <path d="M-110 20 L-130 120 L-104 120 L-78 26 Z"/>
+    <path d="M-60 28 L-74 132 L-48 132 L-28 32 Z"/>
+    <path d="M60 26 L50 130 L76 130 L92 24 Z"/>
+    <path d="M104 14 L112 118 L138 118 L132 6 Z"/>
+    <path d="M-150 -4 C-210 -30 -240 -70 -250 -110 C-236 -80 -200 -46 -140 -26 Z"/>
+  </g>
+  <!-- ground + grass -->
+  <path d="M0 700 Q400 660 800 690 T1600 680 L1600 900 L0 900 Z" fill="url(#ground)"/>
+  <g stroke="#3c7a35" stroke-width="5" stroke-linecap="round" opacity="0.75">
+    <path d="M120 780 q8 -34 20 -44"/><path d="M140 782 q-2 -30 8 -46"/><path d="M360 760 q6 -32 18 -42"/><path d="M560 800 q-6 -34 4 -48"/>
+    <path d="M760 774 q8 -30 20 -42"/><path d="M980 792 q-4 -32 6 -46"/><path d="M1190 764 q8 -34 20 -44"/><path d="M1390 790 q-2 -30 8 -46"/>
+  </g>
+  <!-- boundary wall -->
+  <g>
+    <rect x="0" y="628" width="1600" height="78" fill="#4d4d47"/>
+    <rect x="0" y="620" width="1600" height="14" fill="#66665e"/>
+    <rect x="0" y="590" width="1600" height="46" rx="20" fill="#1e4626"/>
+    <g fill="#2c6132">
+      <ellipse cx="140" cy="592" rx="90" ry="34"/><ellipse cx="420" cy="588" rx="110" ry="38"/>
+      <ellipse cx="700" cy="594" rx="95" ry="34"/><ellipse cx="1000" cy="588" rx="115" ry="38"/>
+      <ellipse cx="1280" cy="592" rx="100" ry="34"/><ellipse cx="1520" cy="590" rx="80" ry="32"/>
+    </g>
+    <g stroke="#2f2f2b" stroke-width="3" opacity="0.55">
+      <path d="M0 660 H1600"/><path d="M0 684 H1600"/>
+      <path d="M110 628 V706"/><path d="M300 628 V706"/><path d="M500 628 V706"/><path d="M700 628 V706"/>
+      <path d="M900 628 V706"/><path d="M1100 628 V706"/><path d="M1300 628 V706"/><path d="M1500 628 V706"/>
+    </g>
+    <rect x="0" y="706" width="1600" height="26" fill="#111d14" opacity="0.5"/>
+  </g>
+  <rect width="1600" height="900" fill="#07130d" opacity="0.22"/>
+  <rect width="1600" height="900" fill="url(#haze)" opacity="0.25"/>
+</svg>
