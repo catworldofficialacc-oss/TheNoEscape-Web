@@ -1,0 +1,16 @@
+{
+  "id": "replay",
+  "name": "Replay addon",
+  "version": 1,
+  "enabled": true,
+  "panel": "addonReplay",
+  "script": "addon/replay-addon.js",
+  "description": "Record gameplay and watch it back like a video — scrub, pause, A/B loop, and free cam.",
+  "controls": {
+    "recording": "REC / Play recording",
+    "timeline": "Drag the slider to any point between the first and last frame",
+    "pause": "Pause button or P key",
+    "freeCam": "Replay cam: FREE — mouse look, WASD, Space/C height, Shift fast",
+    "loop": "A sets loop start, B sets loop end, Loop toggles playback"
+  }
+}
