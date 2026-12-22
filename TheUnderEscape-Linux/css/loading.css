@@ -1,0 +1,250 @@
+/* Shared boot screen for The No Escape / The Underneath.
+   Backdrops are real in-game captures, slowly drifting behind the boot UI. */
+.loadScreen{
+  --accent:#ffb45e;
+  --accent2:#ff5a35;
+  --accent-soft:rgba(255,180,94,.25);
+  position:fixed;
+  inset:0;
+  z-index:99999;
+  overflow:hidden;
+  background:#050608;
+  color:#f5f2ec;
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  opacity:1;
+  transition:opacity .62s ease;
+  pointer-events:auto;
+  user-select:none;
+}
+body[data-game="under"] .loadScreen{
+  --accent:#6ff2ff;
+  --accent2:#2b93ff;
+  --accent-soft:rgba(111,242,255,.22);
+}
+.loadScreen .loadShots{position:absolute;inset:0;overflow:hidden;background:#050608}
+.loadScreen .loadShot{
+  position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;
+  opacity:0;transition:opacity 1.05s ease;
+  filter:brightness(.82) saturate(.88) contrast(1.06);
+  transform:scale(1.03);
+  animation:loadDrift 15s ease-in-out infinite alternate;
+}
+.loadScreen .loadShot.isOn{opacity:1}
+.loadScreen .loadShot[data-scene="room100"]{filter:brightness(1.42) saturate(.9) contrast(1.08)}
+body[data-game="under"] .loadScreen .loadShot[data-scene="caves"]{filter:brightness(1.32) saturate(.72) contrast(1.12)}
+body[data-game="under"] .loadScreen .loadShot[data-scene="horrid"]{filter:brightness(2.15) saturate(.9) contrast(1.16)}
+@keyframes loadDrift{
+  from{transform:scale(1.03) translate3d(-.7%,-.3%,0)}
+  to{transform:scale(1.1) translate3d(.9%,.7%,0)}
+}
+.loadScreen .loadShade{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.26) 24%,rgba(0,0,0,.08) 50%,rgba(0,0,0,.62) 78%,rgba(0,0,0,.94) 100%),
+    radial-gradient(ellipse at 50% 46%,transparent 22%,rgba(0,0,0,.18) 66%,rgba(0,0,0,.72) 100%);
+}
+body[data-game="under"] .loadScreen .loadShade{
+  background:
+    linear-gradient(180deg,rgba(0,8,11,.8) 0%,rgba(0,8,11,.26) 24%,rgba(0,8,11,.12) 50%,rgba(0,9,12,.66) 78%,rgba(0,4,6,.96) 100%),
+    radial-gradient(ellipse at 50% 46%,transparent 20%,rgba(0,9,12,.16) 64%,rgba(0,4,6,.76) 100%);
+}
+.loadScreen .loadGrain{
+  position:absolute;inset:-50%;pointer-events:none;opacity:.07;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/></svg>");
+  animation:loadGrain .22s steps(2) infinite;
+}
+@keyframes loadGrain{0%{transform:translate(0,0)}25%{transform:translate(-1.5%,1%)}50%{transform:translate(1%,-1.5%)}75%{transform:translate(-1%,-1%)}100%{transform:translate(1.5%,1%)}}
+.loadScreen .loadFrame{
+  position:absolute;inset:18px;pointer-events:none;border:1px solid rgba(255,255,255,.1);
+  clip-path:polygon(0 0,76px 0,76px 1px,calc(100% - 76px) 1px,calc(100% - 76px) 0,100% 0,100% 76px,calc(100% - 1px) 76px,calc(100% - 1px) calc(100% - 76px),100% calc(100% - 76px),100% 100%,calc(100% - 76px) 100%,calc(100% - 76px) calc(100% - 1px),76px calc(100% - 1px),76px 100%,0 100%,0 calc(100% - 76px),1px calc(100% - 76px),1px 76px,0 76px);
+}
+.loadScreen .loadBrand{
+  position:absolute;left:50%;top:clamp(28px,9vh,92px);transform:translateX(-50%);
+  width:min(940px,92vw);text-align:center;pointer-events:none;
+}
+.loadScreen .loadKicker{
+  color:var(--accent);font-size:clamp(10px,1.3vw,13px);font-weight:700;
+  letter-spacing:.42em;text-transform:uppercase;text-shadow:0 0 18px var(--accent-soft),0 2px 6px #000;
+  animation:loadBreathe 2.4s ease-in-out infinite;
+}
+@keyframes loadBreathe{0%,100%{opacity:.55}50%{opacity:1}}
+.loadScreen .loadLogo{
+  margin-top:10px;font-family:Impact,"Arial Black",system-ui,sans-serif;
+  font-size:clamp(40px,8.2vw,108px);line-height:.9;letter-spacing:.035em;
+  text-transform:uppercase;color:#fff;
+  text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 26px var(--accent-soft),0 0 90px rgba(0,0,0,.8);
+}
+.loadScreen .loadLogo span{color:var(--accent);font-size:.42em;letter-spacing:.22em;display:block;margin-bottom:6px}
+.loadScreen .loadTagline{
+  margin-top:12px;color:rgba(238,247,250,.74);font-size:clamp(11px,1.5vw,15px);
+  letter-spacing:.22em;text-transform:uppercase;text-shadow:0 2px 6px #000;
+}
+.loadScreen .loadInfo{
+  position:absolute;left:50%;bottom:clamp(26px,6vh,66px);transform:translateX(-50%);
+  width:min(760px,90vw);pointer-events:none;
+}
+.loadScreen .loadSceneLabel{
+  display:flex;align-items:center;gap:10px;color:var(--accent);
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:clamp(10px,1.25vw,12px);font-weight:700;letter-spacing:.2em;text-transform:uppercase;
+  margin-bottom:10px;text-shadow:0 0 16px var(--accent-soft),0 2px 5px #000;
+}
+.loadScreen .loadSceneLabel::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent);animation:loadDot 1.1s steps(2) infinite}
+@keyframes loadDot{50%{opacity:.25}}
+.loadScreen .loadStatusRow{
+  display:flex;align-items:baseline;justify-content:space-between;gap:18px;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  color:#dbe7ea;font-size:clamp(11px,1.4vw,14px);font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+  text-shadow:0 2px 6px #000;
+}
+.loadScreen #loadPct{color:var(--accent);font-size:clamp(16px,2.1vw,22px);letter-spacing:.04em;text-shadow:0 0 14px var(--accent-soft),0 2px 5px #000}
+.loadScreen .loadBar{
+  position:relative;height:9px;margin-top:9px;overflow:hidden;border:1px solid rgba(255,255,255,.18);
+  background:rgba(0,0,0,.62);border-radius:2px;box-shadow:inset 0 0 18px rgba(0,0,0,.8);
+}
+.loadScreen .loadBar i{
+  position:absolute;left:0;top:0;bottom:0;width:0%;
+  background:linear-gradient(90deg,var(--accent2),var(--accent));
+  box-shadow:0 0 18px var(--accent),0 0 5px var(--accent);
+  transition:width .15s linear;
+}
+.loadScreen .loadBar i::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.6) 50%,transparent 70%);
+  transform:translateX(-120%);
+  animation:loadSheen 1.5s linear infinite;
+}
+@keyframes loadSheen{to{transform:translateX(120%)}}
+.loadScreen .loadTip{
+  margin-top:14px;display:flex;justify-content:space-between;gap:14px;
+  color:rgba(199,215,220,.62);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:clamp(9px,1.05vw,11px);letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 5px #000;
+}
+.loadScreen .loadTip b{color:rgba(238,247,250,.78);font-weight:600}
+.loadScreen.isDone .loadShot.isOn{opacity:.55;filter:brightness(.75) saturate(.75) contrast(1.05)}
+.loadScreen.isDone .loadStatusRow{color:#fff}
+.loadScreen.isDone .loadSceneLabel{color:#fff}
+.loadScreen.isDone .loadBar i{background:linear-gradient(90deg,#7dffb2,#d7ffe8);box-shadow:0 0 20px #7dffb2}
+.loadScreen.isDone .loadSceneLabel::before{background:#7dffb2;box-shadow:0 0 14px #7dffb2;animation:none}
+.loadScreen.isGone{opacity:0;pointer-events:none}
+@media (max-width:520px){
+  .loadScreen .loadFrame{inset:10px}
+  .loadScreen .loadBrand{top:34px}
+  .loadScreen .loadTagline{letter-spacing:.12em}
+  .loadScreen .loadTip{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .loadScreen .loadShot{animation:none}
+  .loadScreen .loadGrain{animation:none}
+  .loadScreen .loadBar i::after{animation:none}
+}
+
+/* ===== CAT Entertainment studio sting (startup logo splash) ===== */
+.studioSplash{
+  position:fixed;inset:0;z-index:100000;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 44%,rgba(22,50,140,.42),transparent 58%),
+    radial-gradient(ellipse at 74% 82%,rgba(140,18,38,.3),transparent 56%),
+    radial-gradient(ellipse at 22% 18%,rgba(18,40,110,.3),transparent 52%),
+    #050912;
+  display:flex;align-items:center;justify-content:center;
+  opacity:1;transition:opacity .78s ease;pointer-events:none;user-select:none;
+}
+.studioSplash.isOut{opacity:0}
+.studioStatic{
+  position:absolute;inset:-22%;pointer-events:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.72'/></svg>");
+  background-size:150px 150px;mix-blend-mode:screen;
+}
+.studioSplash.isLive .studioStatic{animation:studioStatic .17s steps(2) infinite}
+.studioStatic.blue{
+  opacity:.55;
+  filter:sepia(1) hue-rotate(178deg) saturate(7.5) brightness(.86) contrast(1.35);
+}
+.studioStatic.red{
+  opacity:.46;animation-delay:-.09s;
+  filter:sepia(1) hue-rotate(322deg) saturate(8.5) brightness(.8) contrast(1.35);
+}
+@keyframes studioStatic{
+  0%{transform:translate3d(0,0,0)}
+  25%{transform:translate3d(-2.2%,1.2%,0)}
+  50%{transform:translate3d(1.7%,-1.8%,0)}
+  75%{transform:translate3d(-1.1%,-2.3%,0)}
+  100%{transform:translate3d(2.4%,1.6%,0)}
+}
+.studioScan{
+  position:absolute;inset:0;pointer-events:none;opacity:.22;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.12) 0 1px,transparent 1px 3px);
+}
+.studioSplash.isLive .studioScan{animation:studioScan 7s linear infinite}
+@keyframes studioScan{to{background-position:0 180px}}
+.studioVignette{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,transparent 24%,rgba(0,0,0,.5) 72%,#000 100%);
+}
+.studioWrap{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  opacity:0;
+}
+.studioSplash.isLive .studioWrap{animation:studioWrapIn .5s ease .12s forwards}
+@keyframes studioWrapIn{to{opacity:1}}
+.studioGlow{
+  position:absolute;left:50%;top:50%;width:min(88vw,860px);height:min(58vw,560px);
+  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,rgba(58,96,255,.26),rgba(240,40,70,.16) 48%,transparent 72%);
+  filter:blur(24px);
+}
+.studioSplash.isLive .studioGlow{animation:studioPulse 2.2s ease-in-out infinite}
+@keyframes studioPulse{0%,100%{opacity:.55}50%{opacity:1}}
+.studioScale{
+  transform:scale(2.45);
+}
+.studioSplash.isLive .studioScale{animation:studioScale 1.95s cubic-bezier(.15,.72,.18,1) .12s forwards}
+@keyframes studioScale{to{transform:scale(1)}}
+.studioShake{}
+.studioSplash.isLive .studioShake{animation:studioShake .21s steps(2) infinite}
+@keyframes studioShake{
+  0%{transform:translate3d(0,0,0) rotate(0deg)}
+  25%{transform:translate3d(-1.8%,1.1%,0) rotate(-.8deg)}
+  50%{transform:translate3d(1.5%,-1.4%,0) rotate(.7deg)}
+  75%{transform:translate3d(-1.2%,-1.7%,0) rotate(-.6deg)}
+  100%{transform:translate3d(1.7%,1%,0) rotate(.8deg)}
+}
+.studioLogo{
+  position:relative;display:block;width:min(46vw,380px);height:auto;
+  filter:drop-shadow(0 0 30px rgba(70,120,255,.3)) drop-shadow(0 0 46px rgba(220,40,70,.14)) drop-shadow(0 10px 34px rgba(0,0,0,.75));
+}
+.studioSplash.isLive .studioLogo{animation:studioFlicker 5s steps(1) .2s both}
+@keyframes studioFlicker{
+  0%,6%,100%{opacity:1}
+  7%{opacity:.32}
+  8%,21%,23%{opacity:1}
+  22%{opacity:.6}
+  52%{opacity:1}
+  53%{opacity:.72}
+  54%,77%,79%{opacity:1}
+  78%{opacity:.5}
+}
+.studioRule{
+  width:min(46vw,380px);height:1px;margin-top:16px;
+  background:linear-gradient(90deg,transparent,rgba(120,150,255,.55),rgba(255,70,90,.45),transparent);
+  transform:scaleX(0);transform-origin:center;
+}
+.studioSplash.isLive .studioRule{animation:studioRule .95s ease 1.7s forwards}
+@keyframes studioRule{to{transform:scaleX(1)}}
+.studioPresents{
+  margin-top:13px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:clamp(9px,1.1vw,12px);letter-spacing:.58em;text-transform:uppercase;
+  color:rgba(214,224,255,.62);opacity:0;
+  text-shadow:0 0 16px rgba(80,110,255,.3),0 0 16px rgba(255,60,80,.14);
+}
+.studioSplash.isLive .studioPresents{animation:studioPresents .9s ease 1.85s forwards}
+@keyframes studioPresents{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  .studioWrap{animation-duration:.4s;animation-delay:0s}
+  .studioSplash .studioGlow,.studioSplash .studioStatic,.studioSplash .studioScan,.studioSplash .studioWrap,.studioSplash .studioScale,.studioSplash .studioShake,.studioSplash .studioLogo,.studioSplash .studioRule,.studioSplash .studioPresents{animation:none!important}
+  .studioScale{transform:none}
+  .studioShake{}
+  .studioRule{transform:scaleX(1)}
+  .studioPresents{opacity:1}
+}

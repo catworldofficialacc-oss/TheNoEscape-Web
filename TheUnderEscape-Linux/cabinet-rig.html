@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The No Escape — Room 100 Cabinet Rig</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0d;color:#ddd;font-family:Arial,Helvetica,sans-serif}
+#app{display:flex;width:100%;height:100%}
+#view{position:relative;flex:1;min-width:0;background:radial-gradient(circle at 50% 35%,#202832,#0a0d12 70%)}
+#c{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+#help{position:absolute;left:12px;top:12px;padding:8px 10px;border:1px solid #39424f;border-radius:7px;background:rgba(4,7,11,.74);color:#bcd;font-size:12px;line-height:1.5;pointer-events:none;max-width:330px}
+#badge{position:absolute;left:12px;bottom:12px;padding:7px 10px;border:1px solid #3a5;border-radius:7px;background:rgba(4,7,11,.74);color:#9fd;font-size:11px;pointer-events:none}
+#panel{width:346px;flex:0 0 346px;overflow:auto;padding:14px 14px 24px;background:#11151b;border-left:1px solid #2b333f}
+#panel h2{margin:0 0 4px;font-size:17px;color:#fff}
+#panel h3{margin:16px 0 6px;font-size:12px;color:#9dd;text-transform:uppercase;letter-spacing:.08em}
+#panel p{margin:0 0 10px;font-size:11px;color:#9aa;line-height:1.45}
+label{display:block;margin:9px 0 3px;font-size:11px;color:#bcc}
+select,input[type=range],input[type=number],textarea{width:100%;accent-color:#58c9ff}
+select,input[type=number],textarea{background:#0b0f14;border:1px solid #39424f;border-radius:5px;color:#eef;padding:6px;font-size:12px}
+input[type=range]{padding:0}
+.row{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+button{flex:1;min-width:84px;padding:7px 8px;border:1px solid #46515f;border-radius:5px;background:#1b222c;color:#eef;font-size:11px;cursor:pointer}
+button:hover{background:#24445a;border-color:#69a}
+button.hot{background:#1c4a38;border-color:#3a9}
+button.warn{background:#4a2a2a;border-color:#a55}
+textarea{height:150px;resize:vertical;font:11px/1.4 monospace;white-space:pre;overflow:auto}
+#valOut,#timeOut{float:right;color:#9fd;font-weight:bold}
+#keyList{min-height:34px;padding:6px;border:1px solid #2b333f;border-radius:5px;background:#0b0f14;font:11px/1.5 monospace;color:#cde}
+.keyRow{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
+.keyRow b{color:#ffd45e;font-weight:normal}
+#status{min-height:16px;margin-top:7px;font-size:11px;color:#ffd45e}
+@media(max-width:820px){#app{flex-direction:column}#view{min-height:48vh}#panel{width:100%;flex:1 1 auto;border-left:none;border-top:1px solid #2b333f}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <canvas id="c"></canvas>
+    <div id="help">Drag to orbit &bull; scroll to zoom<br>Select a joint, scrub time, move the value, then press <b>+ Key</b>.<br><b>Demo open</b> opens the cabinet and leaves it open.<br><b>Play code-book reveal</b> slides the book out and opens its clue page.</div>
+    <div id="badge">Metallic cabinet &bull; trays start open &bull; 25–40% papers / mugs / webs &bull; 60% books in 2 trays &bull; spawnable code books</div>
+  </div>
+  <aside id="panel">
+    <h2>Room 100 cabinet rig</h2>
+    <p>Standalone rig viewer. The exported JSON is ready to paste into the game's room-100 cabinet loader.</p>
+
+    <label for="partSel">Joint</label>
+    <select id="partSel"></select>
+
+    <label for="val">Joint value <span id="valOut">0</span></label>
+    <input id="val" type="range" min="-110" max="110" step="1" value="0">
+
+    <label for="time">Time (ms) <span id="timeOut">0</span></label>
+    <input id="time" type="range" min="0" max="2700" step="10" value="0">
+    <label for="dur">Duration (ms)</label>
+    <input id="dur" type="number" min="100" step="100" value="2700">
+
+    <div class="row">
+      <button id="addKey" class="hot">+ Key</button>
+      <button id="delKey" class="warn">− Key</button>
+      <button id="clearKeys">Clear keys</button>
+    </div>
+    <div class="row">
+      <button id="play">Play</button>
+      <button id="stop">Stop</button>
+      <button id="resetPose">Closed pose</button>
+    </div>
+    <div class="row">
+      <button id="demo" class="hot">Demo open</button>
+      <button id="showTrays" class="hot">Show trays</button>
+      <button id="randomize">Randomize trays</button>
+      <button id="resetView">Reset view</button>
+    </div>
+
+    <h3>Real code books</h3>
+    <label for="codeTraySel">Place code book in tray</label>
+    <select id="codeTraySel"></select>
+    <div class="row">
+      <button id="showCodeBook" class="hot">Show real code book</button>
+      <button id="hideCodeBook" class="warn">Hide codebook</button>
+    </div>
+    <div class="row">
+      <button id="playReveal" class="hot">Play code-book reveal</button>
+    </div>
+
+    <h3>Keys for <span id="keyPart">Left door</span></h3>
+    <div id="keyList"></div>
+    <div id="status"></div>
+
+    <h3>Animation JSON</h3>
+    <textarea id="json" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="export">Refresh JSON</button>
+      <button id="copy" class="hot">Copy</button>
+      <button id="download">Download</button>
+      <button id="import">Load JSON</button>
+    </div>
+  </aside>
+</div>
+
+<script src="js/vendor/three.min.js"></script>
+<script>
+(() => {
+  "use strict";
+  if(!window.THREE){document.getElementById("status").textContent="Three.js failed to load.";return}
+  const $=id=>document.getElementById(id);
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const smooth=t=>t*t*(3-2*t);
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+  const canvas=$("c"),view=document.getElementById("view");
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(42,1,.1,100);
+  scene.add(new THREE.AmbientLight(0xffffff,.62));
+  const keyLight=new THREE.DirectionalLight(0xffffff,.92);keyLight.position.set(4,7,6);scene.add(keyLight);
+  const fillLight=new THREE.DirectionalLight(0x77aaff,.42);fillLight.position.set(-5,2,-3);scene.add(fillLight);
+
+  const mat=(color,opts)=>new THREE.MeshLambertMaterial(Object.assign({color},opts||{}));
+  const metalBody=new THREE.MeshPhongMaterial({color:0x8c969e,shininess:95,specular:0x3b4249});
+  const metalDark=new THREE.MeshPhongMaterial({color:0x49535b,shininess:70,specular:0x252b30});
+  const metalTrim=new THREE.MeshPhongMaterial({color:0xc3ccd4,shininess:130,specular:0x5d666e});
+  const paperMat=mat(0xe8e1cf);
+  const cupColors=[0xb6533f,0x4f8fb5,0x7d9a56,0xc7a94e];
+
+  function box(w,h,d,material,x,y,z,parent){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+    m.position.set(x||0,y||0,z||0);if(parent)parent.add(m);return m;
+  }
+  function cyl(r,h,material,x,y,z,parent){
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16),material);
+    m.position.set(x||0,y||0,z||0);if(parent)parent.add(m);return m;
+  }
+
+  const cabinet=new THREE.Group();scene.add(cabinet);
+  // Hollow metal cabinet shell so the trays are actually visible.
+  box(.08,2.2,.8,metalBody,-.7,0,0,cabinet);
+  box(.08,2.2,.8,metalBody,.7,0,0,cabinet);
+  box(1.48,.08,.8,metalBody,0,1.1,0,cabinet);
+  box(1.48,.08,.8,metalBody,0,-1.1,0,cabinet);
+  box(1.48,2.2,.06,metalDark,0,0,-.4,cabinet);
+  box(1.32,.03,.72,metalDark,0,0,-.35,cabinet);
+
+  const parts=[];
+  function addPart(id,label,type,min,max,closed,target,apply){
+    const p={id,label,type,min,max,closed,target,apply};parts.push(p);return p;
+  }
+
+  const doorL=new THREE.Group();doorL.position.set(-.7,0,.44);cabinet.add(doorL);
+  box(.7,2.14,.06,metalBody,.35,0,0,doorL);
+  box(.045,.34,.045,metalTrim,.64,-.03,.055,doorL);
+  addPart("doorL","Left door","angle",-110,0,0,-105,v=>{doorL.rotation.y=v*Math.PI/180});
+
+  const doorR=new THREE.Group();doorR.position.set(.7,0,.44);cabinet.add(doorR);
+  box(.7,2.14,.06,metalBody,-.35,0,0,doorR);
+  box(.045,.34,.045,metalTrim,-.64,-.03,.055,doorR);
+  addPart("doorR","Right door","angle",0,110,0,105,v=>{doorR.rotation.y=v*Math.PI/180});
+
+  const trayYs=[-.78,-.39,0,.39,.78];
+  const trays=trayYs.map((y,i)=>{
+    const pivot=new THREE.Group();pivot.position.set(0,y,-.36);cabinet.add(pivot);
+    box(1.25,.05,.7,metalDark,0,0,.35,pivot);
+    box(1.25,.11,.05,metalBody,0,.06,.02,pivot);
+    box(.05,.11,.7,metalBody,-.62,.06,.35,pivot);
+    box(.05,.11,.7,metalBody,.62,.06,.35,pivot);
+    const itemRoot=new THREE.Group();pivot.add(itemRoot);
+    addPart("tray"+(i+1),"Tray "+(i+1),"slide",0,.62,0,.56,v=>{pivot.position.z=-.36+v});
+    return {pivot,itemRoot,i};
+  });
+
+  function clearGroup(g){
+    while(g.children.length){
+      const o=g.children.pop();
+      o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&n.material.dispose)n.material.dispose()});
+    }
+  }
+  function makePaper(){
+    const g=new THREE.Group();
+    for(let i=0;i<3;i++){
+      const s=box(.28,.012,.2,i===0?paperMat:mat(0xcfc5a8),rand(-.02,.02),.035+i*.014,rand(-.02,.02),g);
+      s.rotation.y=rand(-.25,.25);
+    }
+    return g;
+  }
+  function makeCup(){
+    const g=new THREE.Group();
+    const c=cyl(.075,.16,mat(pick(cupColors)),0,.09,0,g);
+    c.material.side=THREE.DoubleSide;
+    const handle=new THREE.Mesh(new THREE.TorusGeometry(.055,.018,8,14),c.material);
+    handle.position.set(.09,.1,0);handle.rotation.y=Math.PI/2;g.add(handle);
+    return g;
+  }
+  function makeWeb(){
+    const g=new THREE.Group(),verts=[],rings=[.07,.14,.2],spokes=8;
+    for(let s=0;s<spokes;s++){
+      const a=s/spokes*Math.PI*2;
+      verts.push(0,.052,0,Math.cos(a)*rings[2],.052,Math.sin(a)*rings[2]);
+    }
+    for(const r of rings){
+      for(let s=0;s<spokes;s++){
+        const a=s/spokes*Math.PI*2,b=(s+1)/spokes*Math.PI*2;
+        verts.push(Math.cos(a)*r,.052,Math.sin(a)*r,Math.cos(b)*r,.052,Math.sin(b)*r);
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(verts),3));
+    g.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xddefff,transparent:true,opacity:.8})));
+    return g;
+  }
+  function makeBook(){
+    const g=new THREE.Group();
+    box(.24,.045,.17,mat(0x704329),0,0,0,g);
+    box(.215,.03,.15,mat(0xd8c9a3),0,.005,0,g);
+    box(.022,.05,.17,mat(0x8a5a38),-.112,0,0,g);
+    return g;
+  }
+  const codePalette=[0x3fbf6a,0xd64538,0xf08a2c];
+  function glowMat(c,opacity){
+    return new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:opacity,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  }
+  const clueLetters="ABCDEFGHJKLMNPQRSTUVWXYZ",clueDigits="0123456789";
+  function generateClue(){
+    const code=[pick(clueLetters.split("")),pick(clueDigits.split("")),pick(clueLetters.split("")),pick(clueDigits.split("")),pick(clueLetters.split("")),pick(clueDigits.split(""))].join("");
+    const pos=1+Math.floor(Math.random()*6);
+    return {code,pos,char:code[pos-1],text:pos+" = "+code[pos-1]};
+  }
+  function makeClueTexture(text){
+    const c=document.createElement("canvas");c.width=512;c.height=384;
+    const ctx=c.getContext("2d");
+    ctx.fillStyle="#efe6cf";ctx.fillRect(0,0,c.width,c.height);
+    ctx.strokeStyle="#7a5a34";ctx.lineWidth=14;ctx.strokeRect(12,12,c.width-24,c.height-24);
+    ctx.textAlign="center";
+    ctx.fillStyle="#6b4a2a";ctx.font="bold 42px Arial";ctx.fillText("ORDER CLUE",256,88);
+    ctx.fillStyle="#20160e";ctx.font="bold 150px Arial";ctx.fillText(text,256,255);
+    ctx.fillStyle="#6b4a2a";ctx.font="28px Arial";ctx.fillText("ROOM 100",256,335);
+    const tex=new THREE.CanvasTexture(c);tex.needsUpdate=true;
+    return tex;
+  }
+  function updateCodeClue(b,clue){
+    const plane=b.userData.cluePlane;
+    if(!plane)return;
+    if(plane.material.map)plane.material.map.dispose();
+    plane.material.map=makeClueTexture(clue.text);
+    plane.material.needsUpdate=true;
+    b.userData.clue=clue;
+  }
+  function makeCodeBook(){
+    const g=new THREE.Group();
+    const mix=[];
+    for(let i=0;i<6;i++)mix.push(codePalette[Math.floor(Math.random()*codePalette.length)]);
+    // Bottom cover and page block stay flat; the clue is under the hinged page flap.
+    box(.24,.012,.19,new THREE.MeshPhongMaterial({color:mix[0],emissive:mix[0],emissiveIntensity:.25}),0,-.04,0,g);
+    box(.225,.022,.175,mat(0xe9dfc4),0,-.018,0,g);
+    const cluePlane=new THREE.Mesh(new THREE.PlaneGeometry(.18,.14),new THREE.MeshBasicMaterial({map:makeClueTexture(generateClue().text),transparent:true,side:THREE.DoubleSide}));
+    cluePlane.position.set(.02,-.004,0);cluePlane.rotation.x=-Math.PI/2;g.add(cluePlane);
+    const pageHinge=new THREE.Group();pageHinge.position.set(-.112,.002,0);g.add(pageHinge);
+    box(.224,.006,.174,mat(0xf2e8cf,{side:THREE.DoubleSide}),.112,0,0,pageHinge);
+    const coverHinge=new THREE.Group();coverHinge.position.set(-.12,.012,0);g.add(coverHinge);
+    for(let i=0;i<6;i++){
+      const c=mix[i];
+      box(.04,.014,.19,new THREE.MeshPhongMaterial({color:c,emissive:c,emissiveIntensity:.35,shininess:80,side:THREE.DoubleSide}),.02+i*.04,0,0,coverHinge);
+    }
+    // Distinct green, red and orange aura shells.
+    const aura=new THREE.Group();g.add(aura);
+    [0x4dff88,0xff4d4d,0xffa347].forEach((c,i)=>{
+      const s=1.14+i*.17;
+      aura.add(new THREE.Mesh(new THREE.BoxGeometry(.3*s,.1*s,.24*s),glowMat(c,.17-i*.035)));
+    });
+    const light=new THREE.PointLight(codePalette[Math.floor(Math.random()*3)],.85,1.4);
+    g.add(light);
+    g.userData.aura=aura;
+    g.userData.light=light;
+    g.userData.coverHinge=coverHinge;
+    g.userData.pageHinge=pageHinge;
+    g.userData.cluePlane=cluePlane;
+    return g;
+  }
+  let bookTrayIds=[],codeBook=null,codeBookTray=0,reveal=null;
+  function disposeGroup(g){
+    g.traverse(o=>{
+      if(o.geometry&&o.geometry.dispose)o.geometry.dispose();
+      if(o.material){
+        const list=Array.isArray(o.material)?o.material:[o.material];
+        list.forEach(m=>{if(m&&m.dispose)m.dispose()});
+      }
+    });
+  }
+  function hideCodeBook(announce){
+    reveal=null;
+    if(codeBook){
+      if(codeBook.parent)codeBook.parent.remove(codeBook);
+      disposeGroup(codeBook);
+      codeBook=null;
+      if(announce!==false)status("Codebook hidden.");
+      return true;
+    }
+    if(announce!==false)status("No codebook placed.");
+    return false;
+  }
+  function resetBookPose(b){
+    b.position.set(.02,.06,.35);
+    b.userData.coverHinge.rotation.z=0;
+    b.userData.pageHinge.rotation.z=0;
+  }
+  function spawnCodeBook(index){
+    hideCodeBook(false);
+    const t=trays[index];
+    if(!t)return false;
+    codeBookTray=index;
+    codeBook=makeCodeBook();
+    resetBookPose(codeBook);
+    codeBook.rotation.y=rand(-.2,.2);
+    t.itemRoot.add(codeBook);
+    if(t.pivot.position.z<=0)poseAll("open");
+    status("Real code book shown in tray "+(index+1)+".");
+    return true;
+  }
+  function playCodeReveal(){
+    if(!codeBook)spawnCodeBook(Number(codeTraySel.value)||0);
+    const b=codeBook,clue=generateClue();
+    updateCodeClue(b,clue);
+    resetBookPose(b);
+    reveal={book:b,clue,t:0,dur:2600};
+    status("Code book opened: "+clue.text+" from code "+clue.code+".");
+    return clue;
+  }
+  function updateReveal(dt){
+    if(!reveal)return;
+    if(codeBook!==reveal.book){reveal=null;return}
+    reveal.t+=dt;
+    const t=reveal.t,b=reveal.book;
+    const slide=smooth(clamp(t/700,0,1));
+    b.position.z=.35+.5*slide;
+    b.position.y=.06+.05*slide;
+    const cover=smooth(clamp((t-450)/1000,0,1));
+    b.userData.coverHinge.rotation.z=cover*2.75;
+    // Flip the flap past vertical so it clears the clue page instead of hovering over it.
+    const page=smooth(clamp((t-1200)/800,0,1));
+    b.userData.pageHinge.rotation.z=page*2.55;
+    if(t>=reveal.dur)reveal=null;
+  }
+  function randomizeItems(){
+    // Each normal item type gets its own 25–40% roll for every tray.
+    const defs=[
+      {name:"papers",make:makePaper,spot:[-.28,0,.3],chance:rand(.25,.40)},
+      {name:"mugs",make:makeCup,spot:[0,0,.42],chance:rand(.25,.40)},
+      {name:"webs",make:makeWeb,spot:[.3,.03,.29],chance:rand(.25,.40)}
+    ];
+    const hadCode=!!codeBook,codeAt=codeBookTray;
+    bookTrayIds=[];
+    while(bookTrayIds.length<2){
+      const id=Math.floor(Math.random()*trays.length);
+      if(bookTrayIds.indexOf(id)<0)bookTrayIds.push(id);
+    }
+    trays.forEach((t,ti)=>{
+      clearGroup(t.itemRoot);
+      for(const d of defs){
+        if(Math.random()>=d.chance)continue;
+        const item=d.make();
+        item.position.set(d.spot[0],d.spot[1],d.spot[2]);
+        item.rotation.y=rand(-.18,.18);
+        t.itemRoot.add(item);
+      }
+      if(bookTrayIds.indexOf(ti)>=0&&Math.random()<.6){
+        const book=makeBook();
+        book.position.set(.1,.04,.32);
+        book.rotation.y=rand(-.12,.12);
+        t.itemRoot.add(book);
+      }
+    });
+    if(hadCode)spawnCodeBook(codeAt);
+    status("60% books in trays "+bookTrayIds.map(i=>i+1).join(" & ")+"; other items "+defs.map(d=>Math.round(d.chance*100)+"%").join("/")+"."+(hadCode?" Code book kept in tray "+(codeAt+1)+".":""));
+  }
+  // Ground reference, made manually to avoid needing helper add-ons.
+  const gridVerts=[];
+  for(let i=-6;i<=6;i++){
+    gridVerts.push(-6,-1.17,i,6,-1.17,i,i,-1.17,-6,i,-1.17,6);
+  }
+  const gridGeo=new THREE.BufferGeometry();
+  gridGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(gridVerts),3));
+  scene.add(new THREE.LineSegments(gridGeo,new THREE.LineBasicMaterial({color:0x26313d,transparent:true,opacity:.75})));
+
+  const partSel=$("partSel"),val=$("val"),valOut=$("valOut"),time=$("time"),timeOut=$("timeOut"),dur=$("dur");
+  const keyList=$("keyList"),keyPart=$("keyPart"),json=$("json"),statusEl=$("status");
+  const byId={};parts.forEach(p=>{byId[p.id]=p;const o=document.createElement("option");o.value=p.id;o.textContent=p.label;partSel.appendChild(o)});
+  const codeTraySel=$("codeTraySel");
+  trays.forEach((t,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent="Tray "+(i+1);codeTraySel.appendChild(o)});
+  let selected=parts[0],tracks={},playing=false,playT=0;
+
+  function status(t){statusEl.textContent=t}
+  function currentPart(){return byId[partSel.value]||parts[0]}
+  function fmt(v){return Math.round(v*10)/10}
+  function syncPartUI(){
+    selected=currentPart();
+    val.min=selected.min;val.max=selected.max;val.step=selected.type==="angle"?1:.01;
+    val.value=selected.apply.last===undefined?selected.closed:selected.apply.last;
+    valOut.textContent=fmt(Number(val.value))+(selected.type==="angle"?"°":"");
+    keyPart.textContent=selected.label;
+    renderKeyList();
+  }
+  function renderKeyList(){
+    const keys=tracks[selected.id]||[];
+    keyList.innerHTML=keys.length?keys.map(k=>'<div class="keyRow"><span>'+Math.round(k.t)+' ms</span><b>'+fmt(k.v)+(selected.type==="angle"?"°":"")+'</b></div>').join(""):'<div style="color:#667">No keys yet</div>';
+  }
+  function addKey(id,t,v){
+    const list=tracks[id]||(tracks[id]=[]);
+    const near=list.findIndex(k=>Math.abs(k.t-t)<18);
+    if(near>=0)list[near]={t,v:clamp(v,byId[id].min,byId[id].max)};
+    else list.push({t,v:clamp(v,byId[id].min,byId[id].max)});
+    list.sort((a,b)=>a.t-b.t);
+  }
+  function valueAt(p,t){
+    const list=tracks[p.id]||[];
+    if(!list.length)return p.closed;
+    if(t<=list[0].t)return list[0].v;
+    if(t>=list[list.length-1].t)return list[list.length-1].v;
+    for(let i=0;i<list.length-1;i++){
+      const a=list[i],b=list[i+1];
+      if(t>=a.t&&t<=b.t)return lerp(a.v,b.v,smooth((t-a.t)/Math.max(1,b.t-a.t)));
+    }
+    return p.closed;
+  }
+  function applyPose(t){
+    for(const p of parts){const v=valueAt(p,t);p.apply(v);p.apply.last=v}
+    const sel=currentPart();
+    if(document.activeElement!==val){val.value=fmt(valueAt(sel,t));valOut.textContent=fmt(Number(val.value))+(sel.type==="angle"?"°":"")}
+  }
+  function refreshJSON(){
+    const out={format:"tne-cabinet-rig/1",name:"room100-cabinet",duration:Number(dur.value)||2700,ease:"smoothstep",parts:{}};
+    for(const p of parts)out.parts[p.id]={type:p.type,keys:(tracks[p.id]||[]).map(k=>({t:Math.round(k.t),v:fmt(k.v)}))};
+    json.value=JSON.stringify(out,null,2);
+    return out;
+  }
+  function loadJSON(text){
+    const data=JSON.parse(text);
+    if(!data||data.format!=="tne-cabinet-rig/1")throw new Error("Expected tne-cabinet-rig/1 JSON");
+    dur.value=Number(data.duration)||2700;time.max=dur.value;playT=0;time.value=0;timeOut.textContent="0";
+    tracks={};
+    for(const p of parts){
+      const src=data.parts&&data.parts[p.id];
+      if(src&&Array.isArray(src.keys))tracks[p.id]=src.keys.map(k=>({t:Number(k.t)||0,v:clamp(Number(k.v)||0,p.min,p.max)})).sort((a,b)=>a.t-b.t);
+    }
+    applyPose(0);syncPartUI();refreshJSON();status("Animation JSON loaded.");
+  }
+
+  partSel.addEventListener("change",syncPartUI);
+  val.addEventListener("input",()=>{
+    const p=currentPart(),v=Number(val.value);p.apply(v);p.apply.last=v;
+    valOut.textContent=fmt(v)+(p.type==="angle"?"°":"");
+  });
+  time.addEventListener("input",()=>{playing=false;playT=Number(time.value);timeOut.textContent=Math.round(playT);applyPose(playT)});
+  dur.addEventListener("change",()=>{time.max=Math.max(100,Number(dur.value)||2700);playT=clamp(playT,0,Number(time.max));time.value=playT;refreshJSON()});
+  $("addKey").addEventListener("click",()=>{addKey(selected.id,playT,Number(val.value));renderKeyList();refreshJSON();status("Key added at "+Math.round(playT)+" ms.")});
+  $("delKey").addEventListener("click",()=>{
+    const list=tracks[selected.id]||[],i=list.findIndex(k=>Math.abs(k.t-playT)<18);
+    if(i>=0){list.splice(i,1);status("Key removed.")}else status("No key near this time.");
+    renderKeyList();refreshJSON();
+  });
+  $("clearKeys").addEventListener("click",()=>{tracks={};renderKeyList();applyPose(playT);refreshJSON();status("All keys cleared.")});
+  $("play").addEventListener("click",()=>{playing=!playing;$("play").textContent=playing?"Pause":"Play"});
+  $("stop").addEventListener("click",()=>{playing=false;playT=0;time.value=0;timeOut.textContent="0";$("play").textContent="Play";applyPose(0)});
+  function poseAll(kind){
+    playing=false;
+    for(const p of parts){const v=kind==="open"?p.target:p.closed;p.apply(v);p.apply.last=v}
+    syncPartUI();
+  }
+  $("resetPose").addEventListener("click",()=>{poseAll("closed");status("Cabinet closed.")});
+  $("showTrays").addEventListener("click",()=>{poseAll("open");status("Doors open and all 5 trays pulled out.")});
+  $("demo").addEventListener("click",()=>{
+    const d=Number(dur.value)||2700;tracks={};
+    for(const p of parts){addKey(p.id,0,p.closed);addKey(p.id,d*.5,p.target);addKey(p.id,d,p.target)}
+    applyPose(0);syncPartUI();refreshJSON();playing=true;$("play").textContent="Pause";status("Open-only demo loaded and playing; cabinet stays open.");
+  });
+  $("randomize").addEventListener("click",randomizeItems);
+  $("showCodeBook").addEventListener("click",()=>spawnCodeBook(Number(codeTraySel.value)||0));
+  $("hideCodeBook").addEventListener("click",()=>hideCodeBook(true));
+  $("playReveal").addEventListener("click",()=>playCodeReveal());
+  $("export").addEventListener("click",()=>{refreshJSON();status("JSON refreshed.")});
+  $("copy").addEventListener("click",async()=>{
+    refreshJSON();
+    try{await navigator.clipboard.writeText(json.value);status("JSON copied to clipboard.")}
+    catch(err){json.select();try{document.execCommand("copy");status("JSON copied.")}catch(e){status("Select and copy the JSON manually.")}}
+  });
+  $("download").addEventListener("click",()=>{
+    refreshJSON();
+    const blob=new Blob([json.value],{type:"application/json"}),a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="room100-cabinet.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    status("JSON downloaded.");
+  });
+  $("import").addEventListener("click",()=>{try{loadJSON(json.value)}catch(err){status("Load failed: "+err.message)}});
+
+  let yaw=.62,pitch=.3,dist=4.4,drag=null;
+  function updateCam(){
+    const cp=Math.cos(pitch);
+    camera.position.set(Math.sin(yaw)*cp*dist,Math.sin(pitch)*dist+.35,Math.cos(yaw)*cp*dist);
+    camera.lookAt(0,0,0);
+  }
+  function resetView(){yaw=.62;pitch=.3;dist=4.4;updateCam()}
+  canvas.addEventListener("pointerdown",e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+  canvas.addEventListener("pointermove",e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    yaw-=(e.clientX-drag.x)*.008;pitch=clamp(pitch+(e.clientY-drag.y)*.006,-1.15,1.15);
+    drag.x=e.clientX;drag.y=e.clientY;updateCam();
+  });
+  canvas.addEventListener("pointerup",()=>{drag=null});
+  canvas.addEventListener("pointercancel",()=>{drag=null});
+  canvas.addEventListener("wheel",e=>{e.preventDefault();dist=clamp(dist+e.deltaY*.003,2.2,9);updateCam()},{passive:false});
+  $("resetView").addEventListener("click",resetView);
+
+  function resize(){
+    const w=view.clientWidth||1,h=view.clientHeight||1;
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(view);
+  addEventListener("resize",resize);
+  resize();resetView();randomizeItems();poseAll("open");refreshJSON();status("Trays out. Books 60% in 2 trays; other items 25–40%.");
+  window.__cabinetRig={cabinet,scene,parts,trays,bookTrays:()=>bookTrayIds.slice(),codeBook:()=>codeBook,codeBookTray:()=>codeBookTray,spawnCode:i=>spawnCodeBook(i),hideCode:()=>hideCodeBook(false),playReveal:()=>playCodeReveal(),reveal:()=>reveal&&{t:Math.round(reveal.t),clue:reveal.clue},pose:()=>parts.map(p=>({id:p.id,v:fmt(p.apply.last)})),items:()=>trays.map(t=>t.itemRoot.children.length),itemPositions:()=>trays.map(t=>t.itemRoot.children.map(i=>[Math.round(i.position.x*100)/100,Math.round(i.position.y*100)/100,Math.round(i.position.z*100)/100]))};
+
+  let last=performance.now();
+  function frame(now){
+    const dt=Math.min(100,now-last);last=now;
+    if(playing){
+      playT+=dt;
+      if(playT>Number(time.max))playT=0;
+      time.value=playT;timeOut.textContent=Math.round(playT);applyPose(playT);
+    }
+    updateReveal(dt);
+    renderer.render(scene,camera);requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

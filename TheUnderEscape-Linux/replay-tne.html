@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The No Escape — Replay Player</title>
+<link rel="stylesheet" href="css/replay-tne.css?v=1">
+</head>
+<body>
+<div id="drop">
+  <b>THE NO ESCAPE</b>
+  <span>Standalone replay player — no account, no network, no game connection</span>
+  <div class="fileBox">Click to choose a .replay / .replays file, or drop one here</div>
+</div>
+<input id="file" type="file" accept=".replay,.replays,application/octet-stream" hidden>
+<div id="app" hidden>
+  <div id="topbar">
+    <b>THE NO ESCAPE</b>
+    <span id="replayName">replay</span>
+    <button id="openBtn" type="button">OPEN REPLAY</button>
+  </div>
+  <div id="hint">FIRST PERSON: follows recorded player · Space: play/pause</div>
+  <div id="controls">
+    <div id="timelineRow">
+      <span id="timeLabel">00:00.00 / 00:00.00</span>
+      <input id="timeline" type="range" min="0" max="1000" value="0" step="1">
+    </div>
+    <div id="buttonRow">
+      <button id="pauseBtn" type="button">❚❚ PAUSE</button>
+      <button id="playBtn" type="button">▶ PLAY</button>
+      <button id="viewBtn" type="button">VIEW: FIRST PERSON</button>
+    </div>
+  </div>
+</div>
+<script src="js/vendor/three.min.js?v=1"></script>
+<script src="js/02-renderer.js?v=1"></script>
+<script src="js/08-cratling-views.js?v=1"></script>
+<script src="js/replay-tne-viewer.js?v=6"></script>
+</body>
+</html>
