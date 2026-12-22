@@ -252,10 +252,26 @@ function scheduleEncounters(){
   encounterDone.add(room);
   let rt=1e9;
   const dif=Math.min(1,(room-1)/99),rb=1+Math.floor(dif*9),ab=1+Math.floor(dif*4);
-  if(room>=nextRush||room>=100){rt=.1;rushRuns=room>=100?10:irand(Math.ceil(rb/2),rb);nextRush=room+irand(1,3)}
+  const finale=(room===100);
+  let doRush=finale||room>=nextRush;
+  let doAmb=finale||room>=nextAmb;
+  // Rush and Ambush never share a room: if both are due, pick one and push the
+  // other back a few rooms so encounters do not chain back-to-back.
+  if(!finale&&doRush&&doAmb){
+    if(Math.random()<.5)doAmb=false;else doRush=false;
+  }
+  if(doRush){
+    rt=.1;rushRuns=finale?10:irand(Math.ceil(rb/2),rb);
+    nextRush=room+irand(4,7);
+    if(!finale&&nextAmb<room+4)nextAmb=room+irand(4,7);
+  }
   rush={state:"wait",t:rt,x:-3,y:entryY,d:0,dir:1};
   let at=1e9,tot=0;
-  if(room>=nextAmb||room>=100){at=rt>1e8?.1:rand(8,14);tot=irand(2,4);ambRuns=room>=100?5:irand(Math.ceil(ab/2),ab);nextAmb=room+irand(2,4)}
+  if(doAmb){
+    at=rt>1e8?.1:rand(8,14);tot=irand(2,4);ambRuns=finale?5:irand(Math.ceil(ab/2),ab);
+    nextAmb=room+irand(4,7);
+    if(!finale&&nextRush<room+4)nextRush=room+irand(4,7);
+  }
   amb={state:"wait",t:at,x:-3,y:entryY,d:0,dir:1,passes:0,total:tot};
 }
 function snapshotRoom(keepLoot=true){
