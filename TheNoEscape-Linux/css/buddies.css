@@ -1,0 +1,14 @@
+/* Critling Buddy (in-game camera-attached 3D buddy) */
+#slotbar .buddy-slot-item{border-color:#8a5f96}
+#slotbar .buddy-slot-item:hover{border-color:#e0b2ea}
+#slotbar .buddy-slot-item.active{border-color:#f0c8ff;box-shadow:0 0 9px rgba(215,167,224,.45)}
+.buddyicon{font:900 14px/1 Arial,sans-serif;color:#f2d7fb;text-shadow:0 0 8px rgba(215,167,224,.55)}
+
+/* No popup/click overlay needed; buddy is in-game and uses global mouse input. */
+#critlingBuddyDock,#critlingBuddyHit{display:none !important}
+
+/* settings */
+.buddy-choice-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.buddy-choice{padding:7px 10px;border:1px solid #555;background:#171a20;color:#ddd;border-radius:6px;cursor:pointer;font-size:12px}
+.buddy-choice.active{border-color:#d7a7e0;color:#fff;background:#2a1f2d;box-shadow:0 0 8px rgba(215,167,224,.25)}
+.buddy-choice.locked{opacity:.45;cursor:not-allowed}

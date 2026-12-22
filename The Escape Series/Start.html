@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Escape Series</title>
+<meta name="description" content="The Escape Series — chapter select for The No Escape, The Underneath, The Stairs and The Jurassic Escape.">
+<link rel="stylesheet" href="css/series.css?v=3">
+</head>
+<body>
+<div id="catSplash" class="catSplash isLive">
+  <div class="catStatic blue" aria-hidden="true"></div>
+  <div class="catStatic red" aria-hidden="true"></div>
+  <div class="catScan" aria-hidden="true"></div>
+  <div class="catVignette" aria-hidden="true"></div>
+  <div class="catWrap">
+    <div class="catGlow" aria-hidden="true"></div>
+    <div class="catScale"><div class="catShake">
+      <img class="catLogo" src="../TheUnderEscape-Linux/assets/CatEnt.png" alt="CAT Entertainment" draggable="false">
+    </div></div>
+    <div class="catRule" aria-hidden="true"></div>
+    <div class="catPresents" aria-hidden="true">Presents</div>
+  </div>
+  <div class="catSkip">click to skip</div>
+</div>
+
+<div id="series" class="series">
+  <div class="seriesBg" aria-hidden="true"><img src="assets/Background.png" alt=""></div>
+  <div class="seriesTint" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="seriesHead">
+    <div class="headKicker"><i></i><img src="../TheUnderEscape-Linux/assets/CatEnt.png" alt="">CAT ENTERTAINMENT<i></i></div>
+    <h1 class="seriesTitle">The Escape <span class="red">Series</span></h1>
+    <div class="selRule" aria-hidden="true"><span class="line"></span><b>Select Chapter</b><span class="line r"></span></div>
+  </header>
+
+  <main class="chapterRow" id="chapterRow" aria-label="Chapters"></main>
+  <div class="lockHint" id="lockHint"></div>
+
+  <footer class="seriesFoot">
+    <div class="footLeft"><img src="../TheUnderEscape-Linux/assets/CatEnt.png" alt=""><span>The Escape Series</span></div>
+    <div class="footCenter">
+      <button class="footBtn mute" id="soundBtn" type="button" aria-pressed="false">Sound: On</button>
+      <button class="footBtn" id="exitBtn" type="button">Exit</button>
+    </div>
+    <div class="footRight"><span id="chapterCount">Chapter 1 // 1 Unlocked</span></div>
+  </footer>
+</div>
+
+<div class="exitOv" id="exitOv" role="dialog" aria-modal="true" aria-labelledby="exitTitle">
+  <div class="exitCard">
+    <h2 id="exitTitle">Thanks for playing</h2>
+    <p id="exitText">You can close this window now.</p>
+    <div class="footCenter">
+      <button class="footBtn" id="exitClose" type="button">Close Window</button>
+      <button class="footBtn" id="exitBack" type="button">Back</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/series.js?v=7"></script>
+</body>
+</html>

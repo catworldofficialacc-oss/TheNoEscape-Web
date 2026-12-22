@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-tne-replay">
+    <comment>The No Escape replay</comment>
+    <icon name="replaytne"/>
+    <glob pattern="*.replay"/>
+    <glob pattern="*.replays"/>
+  <magic priority="50">
+    <match type="string" value="TNE-REPLAYS-1" offset="0"/>
+  </magic>
+  </mime-type>
+</mime-info>

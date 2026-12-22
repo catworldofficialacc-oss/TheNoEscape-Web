@@ -1,5 +1,5 @@
-# The No Escape — Web
+# The Escape Series — Web
 
-Play: https://catworldofficialacc-oss.github.io/TheNoEscape-Web/
+Play: https://catworldofficialacc-oss.github.io/TheNoEscape-Web/ (tinyurl.com/thenoescape)
 
-This repository contains the static web build only. The standalone Linux, Windows, and macOS source builds remain private.
+Published static web build: chapter-select hub plus The No Escape, The Underneath, The Stairs and The Jurassic Escape. Admin tools are stripped from this published copy.
