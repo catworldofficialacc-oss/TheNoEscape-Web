@@ -1,0 +1,937 @@
+<?xml version="1.0"?>
+<!DOCTYPE lmms-project>
+<lmms-project creatorversion="1.2.2" creator="LMMS" version="1.0" type="song">
+  <head bpm="81" timesig_denominator="4" masterpitch="0" mastervol="85" timesig_numerator="4"/>
+  <song>
+    <trackcontainer minimized="0" maximized="1" width="600" visible="1" height="300" type="song" y="5" x="5">
+      <track muted="0" name="Library Drone — TripleOscillator" type="0" solo="0">
+        <instrumenttrack vol="85.599998" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="57" usemasterpitch="1">
+          <instrument name="tripleoscillator">
+            <tripleoscillator coarse2="-24" finer1="0" vol1="26" pan1="0" userwavefile1="" phoffset0="0" stphdetun1="7" coarse0="0" pan0="0" finel1="0" phoffset1="0" vol0="48" finel2="0" stphdetun2="11" stphdetun0="4" userwavefile0="" modalgo3="2" coarse1="-12" wavetype1="2" modalgo2="2" finel0="0" phoffset2="0" userwavefile2="" pan2="0" finer0="0" modalgo1="2" wavetype2="0" wavetype0="0" vol2="12" finer2="0"/>
+          </instrument>
+          <eldata fcut="1100" fwet="0" fres="0.5" ftype="0">
+            <elvol lamt="0" x100="0" hold="1" lspd_denominator="4" rel="2" att="1.5" ctlenvamt="0" amt="0" dec="2" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="1" userwavefile="" latt="0" lspd="0.1"/>
+            <elcut lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elres lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0" userwavefile="" latt="0" lspd="0.1"/>
+          </eldata>
+          <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+          <arpeggiator arp-enabled="0" arptime="100" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="1" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+          <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+          <fxchain numofeffects="0" enabled="0"/>
+        </instrumenttrack>
+        <pattern pos="0" steps="648" muted="0" name="Library Drone — TripleOscillator" type="1">
+          <note vol="44" pos="0" pan="0" len="7776" key="38"/>
+          <note vol="41" pos="0" pan="0" len="7776" key="45"/>
+          <note vol="38" pos="0" pan="0" len="7776" key="52"/>
+        </pattern>
+      </track>
+      <track muted="0" name="Church Organ 2" type="0" solo="0">
+        <instrumenttrack vol="9.6000004" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="69" usemasterpitch="1">
+          <instrument name="tripleoscillator">
+            <tripleoscillator coarse2="0" finer1="0" vol1="100" pan1="0" userwavefile1="" phoffset0="0" stphdetun1="278" coarse0="0" pan0="0" finel1="0" phoffset1="70" vol0="100" finel2="0" stphdetun2="274" stphdetun0="0" userwavefile0="" modalgo3="0" coarse1="0" wavetype1="0" modalgo2="2" finel0="0" phoffset2="0" userwavefile2="" pan2="0" finer0="0" modalgo1="2" wavetype2="0" wavetype0="0" vol2="100" finer2="0"/>
+          </instrument>
+          <eldata fcut="13120" fwet="1" fres="0.0099999998" ftype="6">
+            <elvol lamt="0" x100="0" hold="0" lspd_denominator="1" rel="0.234" att="0.078000002" ctlenvamt="0" amt="1" dec="0" lshp="0" lspd_numerator="1" pdel="0" lpdel="0" lspd_syncmode="0" sustain="1" userwavefile="" latt="0" lspd="0.1"/>
+            <elcut lamt="0" x100="0" hold="0.49900001" lspd_denominator="1" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.49900001" lshp="0" lspd_numerator="1" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.50099999" userwavefile="" latt="0" lspd="0.1"/>
+            <elres lamt="0" x100="0" hold="0.49900001" lspd_denominator="1" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.49900001" lshp="0" lspd_numerator="1" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.50099999" userwavefile="" latt="0" lspd="0.1"/>
+          </eldata>
+          <chordcreator chord="0" chord-enabled="1" chordrange="4"/>
+          <arpeggiator arp-enabled="0" arptime="164" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="1" arptime_numerator="1" arprange="1" arpmode="1" arpcycle="0" arp="0" arpskip="0"/>
+          <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="127" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+          <fxchain numofeffects="0" enabled="0"/>
+        </instrumenttrack>
+        <pattern pos="0" steps="648" muted="0" name="Library Drone — TripleOscillator" type="1">
+          <note vol="44" pos="0" pan="0" len="7776" key="38"/>
+          <note vol="41" pos="0" pan="0" len="7776" key="45"/>
+          <note vol="38" pos="0" pan="0" len="7776" key="52"/>
+        </pattern>
+      </track>
+      <track muted="0" name="Library Tension Notes — Music Box style" type="0" solo="0">
+        <instrumenttrack vol="70" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="57" usemasterpitch="1">
+          <instrument name="tripleoscillator">
+            <tripleoscillator coarse2="0" finer1="0" vol1="14" pan1="0" userwavefile1="" phoffset0="0" stphdetun1="9" coarse0="12" pan0="0" finel1="0" phoffset1="0" vol0="70" finel2="0" stphdetun2="0" stphdetun0="0" userwavefile0="" modalgo3="2" coarse1="0" wavetype1="0" modalgo2="2" finel0="0" phoffset2="0" userwavefile2="" pan2="0" finer0="0" modalgo1="2" wavetype2="0" wavetype0="0" vol2="0" finer2="0"/>
+          </instrument>
+          <eldata fcut="7000" fwet="0" fres="0.5" ftype="0">
+            <elvol lamt="0" x100="0" hold="0" lspd_denominator="4" rel="0.5" att="0" ctlenvamt="0" amt="0" dec="0.34999999" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.050000001" userwavefile="" latt="0" lspd="0.1"/>
+            <elcut lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elres lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0" userwavefile="" latt="0" lspd="0.1"/>
+          </eldata>
+          <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+          <arpeggiator arp-enabled="0" arptime="100" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="1" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+          <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+          <fxchain numofeffects="0" enabled="0"/>
+        </instrumenttrack>
+      </track>
+      <track muted="0" name="violin_pizzicato01.ogg" type="0" solo="0">
+        <instrumenttrack vol="200" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="57" usemasterpitch="1">
+          <instrument name="audiofileprocessor">
+            <audiofileprocessor looped="0" reversed="0" stutter="0" eframe="1" interp="1" sframe="0" amp="100" src="instruments/violin_pizzicato01.ogg" lframe="0"/>
+          </instrument>
+          <eldata fcut="14000" fwet="0" fres="0.5" ftype="0">
+            <elvol lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elcut lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elres lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+          </eldata>
+          <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+          <arpeggiator arp-enabled="0" arptime="200" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="1" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+          <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+          <fxchain numofeffects="0" enabled="0"/>
+        </instrumenttrack>
+        <pattern pos="0" steps="648" muted="0" name="Library Tension Notes — Music Box style" type="1">
+          <note vol="50" pos="0" pan="0" len="24" key="57"/>
+          <note vol="72" pos="0" pan="0" len="24" key="58"/>
+          <note vol="77" pos="0" pan="0" len="48" key="50"/>
+          <note vol="77" pos="96" pan="0" len="72" key="57"/>
+          <note vol="67" pos="192" pan="0" len="48" key="64"/>
+          <note vol="66" pos="240" pan="0" len="96" key="64"/>
+          <note vol="77" pos="384" pan="0" len="72" key="57"/>
+          <note vol="77" pos="480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="576" pan="0" len="72" key="50"/>
+          <note vol="77" pos="672" pan="0" len="72" key="57"/>
+          <note vol="69" pos="768" pan="0" len="72" key="64"/>
+          <note vol="69" pos="864" pan="0" len="72" key="64"/>
+          <note vol="77" pos="960" pan="0" len="72" key="57"/>
+          <note vol="51" pos="1032" pan="0" len="24" key="57"/>
+          <note vol="77" pos="1032" pan="0" len="24" key="58"/>
+          <note vol="77" pos="1056" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1152" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1248" pan="0" len="72" key="57"/>
+          <note vol="64" pos="1272" pan="0" len="48" key="64"/>
+          <note vol="71" pos="1344" pan="0" len="72" key="64"/>
+          <note vol="69" pos="1440" pan="0" len="72" key="64"/>
+          <note vol="77" pos="1536" pan="0" len="72" key="57"/>
+          <note vol="77" pos="1632" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1728" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1824" pan="0" len="96" key="57"/>
+          <note vol="73" pos="1920" pan="0" len="72" key="64"/>
+          <note vol="75" pos="2040" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2064" pan="0" len="48" key="58"/>
+          <note vol="54" pos="2088" pan="0" len="48" key="57"/>
+          <note vol="77" pos="2136" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2232" pan="0" len="72" key="50"/>
+          <note vol="67" pos="2328" pan="0" len="48" key="64"/>
+          <note vol="77" pos="2328" pan="0" len="72" key="50"/>
+          <note vol="77" pos="2424" pan="0" len="72" key="57"/>
+          <note vol="75" pos="2520" pan="0" len="72" key="64"/>
+          <note vol="70" pos="2616" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2712" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2808" pan="0" len="48" key="50"/>
+          <note vol="77" pos="2904" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3000" pan="0" len="72" key="57"/>
+          <note vol="66" pos="3096" pan="0" len="24" key="58"/>
+          <note vol="69" pos="3096" pan="0" len="48" key="64"/>
+          <note vol="67" pos="3192" pan="0" len="72" key="64"/>
+          <note vol="77" pos="3288" pan="0" len="72" key="57"/>
+          <note vol="62" pos="3360" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3384" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3576" pan="0" len="48" key="57"/>
+          <note vol="65" pos="3672" pan="0" len="48" key="64"/>
+          <note vol="65" pos="3768" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3864" pan="0" len="72" key="57"/>
+          <note vol="76" pos="3984" pan="0" len="48" key="50"/>
+          <note vol="72" pos="4080" pan="0" len="72" key="50"/>
+          <note vol="74" pos="4128" pan="0" len="24" key="58"/>
+          <note vol="75" pos="4176" pan="0" len="72" key="57"/>
+          <note vol="63" pos="4272" pan="0" len="48" key="64"/>
+          <note vol="66" pos="4368" pan="0" len="72" key="64"/>
+          <note vol="77" pos="4464" pan="0" len="72" key="57"/>
+          <note vol="77" pos="4560" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4656" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4752" pan="0" len="72" key="57"/>
+          <note vol="69" pos="4848" pan="0" len="72" key="64"/>
+          <note vol="69" pos="4944" pan="0" len="72" key="64"/>
+          <note vol="77" pos="5040" pan="0" len="72" key="57"/>
+          <note vol="77" pos="5136" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5232" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5328" pan="0" len="48" key="57"/>
+          <note vol="68" pos="5424" pan="0" len="48" key="64"/>
+          <note vol="60" pos="5520" pan="0" len="48" key="64"/>
+          <note vol="69" pos="5616" pan="0" len="48" key="57"/>
+          <note vol="67" pos="5712" pan="0" len="48" key="50"/>
+          <note vol="66" pos="5808" pan="0" len="48" key="50"/>
+          <note vol="71" pos="5928" pan="0" len="48" key="57"/>
+          <note vol="61" pos="6024" pan="0" len="48" key="64"/>
+          <note vol="60" pos="6120" pan="0" len="48" key="64"/>
+          <note vol="65" pos="6216" pan="0" len="48" key="57"/>
+          <note vol="65" pos="6312" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6408" pan="0" len="72" key="50"/>
+          <note vol="62" pos="6480" pan="0" len="48" key="64"/>
+          <note vol="77" pos="6504" pan="0" len="72" key="57"/>
+          <note vol="69" pos="6600" pan="0" len="72" key="64"/>
+          <note vol="68" pos="6696" pan="0" len="72" key="64"/>
+          <note vol="77" pos="6792" pan="0" len="72" key="57"/>
+          <note vol="77" pos="6888" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6984" pan="0" len="72" key="50"/>
+          <note vol="77" pos="7080" pan="0" len="72" key="57"/>
+          <note vol="70" pos="7176" pan="0" len="72" key="64"/>
+          <note vol="67" pos="7248" pan="0" len="24" key="58"/>
+          <note vol="63" pos="7272" pan="0" len="48" key="64"/>
+          <note vol="77" pos="7368" pan="0" len="72" key="57"/>
+          <note vol="71" pos="7464" pan="0" len="48" key="50"/>
+          <note vol="60" pos="7512" pan="0" len="48" key="64"/>
+          <note vol="73" pos="7560" pan="0" len="48" key="50"/>
+          <note vol="77" pos="7656" pan="0" len="72" key="57"/>
+        </pattern>
+      </track>
+      <track muted="0" name="dong01.ogg" type="0" solo="0">
+        <instrumenttrack vol="100" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="57" usemasterpitch="1">
+          <instrument name="audiofileprocessor">
+            <audiofileprocessor looped="0" reversed="0" stutter="0" eframe="1" interp="1" sframe="0" amp="100" src="misc/dong01.ogg" lframe="0"/>
+          </instrument>
+          <eldata fcut="14000" fwet="0" fres="0.5" ftype="0">
+            <elvol lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elcut lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elres lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+          </eldata>
+          <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+          <arpeggiator arp-enabled="0" arptime="200" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="1" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+          <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+          <fxchain numofeffects="0" enabled="0"/>
+        </instrumenttrack>
+        <pattern pos="0" steps="648" muted="0" name="Library Tension Notes — Music Box style" type="1">
+          <note vol="50" pos="0" pan="0" len="24" key="57"/>
+          <note vol="72" pos="0" pan="0" len="24" key="58"/>
+          <note vol="77" pos="0" pan="0" len="48" key="50"/>
+          <note vol="77" pos="96" pan="0" len="72" key="57"/>
+          <note vol="67" pos="192" pan="0" len="48" key="64"/>
+          <note vol="66" pos="240" pan="0" len="96" key="64"/>
+          <note vol="77" pos="384" pan="0" len="72" key="57"/>
+          <note vol="77" pos="480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="576" pan="0" len="72" key="50"/>
+          <note vol="77" pos="672" pan="0" len="72" key="57"/>
+          <note vol="69" pos="768" pan="0" len="72" key="64"/>
+          <note vol="69" pos="864" pan="0" len="72" key="64"/>
+          <note vol="77" pos="960" pan="0" len="72" key="57"/>
+          <note vol="51" pos="1032" pan="0" len="24" key="57"/>
+          <note vol="77" pos="1032" pan="0" len="24" key="58"/>
+          <note vol="77" pos="1056" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1152" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1248" pan="0" len="72" key="57"/>
+          <note vol="64" pos="1272" pan="0" len="48" key="64"/>
+          <note vol="71" pos="1344" pan="0" len="72" key="64"/>
+          <note vol="69" pos="1440" pan="0" len="72" key="64"/>
+          <note vol="77" pos="1536" pan="0" len="72" key="57"/>
+          <note vol="77" pos="1632" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1728" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1824" pan="0" len="96" key="57"/>
+          <note vol="73" pos="1920" pan="0" len="72" key="64"/>
+          <note vol="75" pos="2040" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2064" pan="0" len="48" key="58"/>
+          <note vol="54" pos="2088" pan="0" len="48" key="57"/>
+          <note vol="77" pos="2136" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2232" pan="0" len="72" key="50"/>
+          <note vol="67" pos="2328" pan="0" len="48" key="64"/>
+          <note vol="77" pos="2328" pan="0" len="72" key="50"/>
+          <note vol="77" pos="2424" pan="0" len="72" key="57"/>
+          <note vol="75" pos="2520" pan="0" len="72" key="64"/>
+          <note vol="70" pos="2616" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2712" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2808" pan="0" len="48" key="50"/>
+          <note vol="77" pos="2904" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3000" pan="0" len="72" key="57"/>
+          <note vol="66" pos="3096" pan="0" len="24" key="58"/>
+          <note vol="69" pos="3096" pan="0" len="48" key="64"/>
+          <note vol="67" pos="3192" pan="0" len="72" key="64"/>
+          <note vol="77" pos="3288" pan="0" len="72" key="57"/>
+          <note vol="62" pos="3360" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3384" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3576" pan="0" len="48" key="57"/>
+          <note vol="65" pos="3672" pan="0" len="48" key="64"/>
+          <note vol="65" pos="3768" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3864" pan="0" len="72" key="57"/>
+          <note vol="76" pos="3984" pan="0" len="48" key="50"/>
+          <note vol="72" pos="4080" pan="0" len="72" key="50"/>
+          <note vol="74" pos="4128" pan="0" len="24" key="58"/>
+          <note vol="75" pos="4176" pan="0" len="72" key="57"/>
+          <note vol="63" pos="4272" pan="0" len="48" key="64"/>
+          <note vol="66" pos="4368" pan="0" len="72" key="64"/>
+          <note vol="77" pos="4464" pan="0" len="72" key="57"/>
+          <note vol="77" pos="4560" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4656" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4752" pan="0" len="72" key="57"/>
+          <note vol="69" pos="4848" pan="0" len="72" key="64"/>
+          <note vol="69" pos="4944" pan="0" len="72" key="64"/>
+          <note vol="77" pos="5040" pan="0" len="72" key="57"/>
+          <note vol="77" pos="5136" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5232" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5328" pan="0" len="48" key="57"/>
+          <note vol="68" pos="5424" pan="0" len="48" key="64"/>
+          <note vol="60" pos="5520" pan="0" len="48" key="64"/>
+          <note vol="69" pos="5616" pan="0" len="48" key="57"/>
+          <note vol="67" pos="5712" pan="0" len="48" key="50"/>
+          <note vol="66" pos="5808" pan="0" len="48" key="50"/>
+          <note vol="71" pos="5928" pan="0" len="48" key="57"/>
+          <note vol="61" pos="6024" pan="0" len="48" key="64"/>
+          <note vol="60" pos="6120" pan="0" len="48" key="64"/>
+          <note vol="65" pos="6216" pan="0" len="48" key="57"/>
+          <note vol="65" pos="6312" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6408" pan="0" len="72" key="50"/>
+          <note vol="62" pos="6480" pan="0" len="48" key="64"/>
+          <note vol="77" pos="6504" pan="0" len="72" key="57"/>
+          <note vol="69" pos="6600" pan="0" len="72" key="64"/>
+          <note vol="68" pos="6696" pan="0" len="72" key="64"/>
+          <note vol="77" pos="6792" pan="0" len="72" key="57"/>
+          <note vol="77" pos="6888" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6984" pan="0" len="72" key="50"/>
+          <note vol="77" pos="7080" pan="0" len="72" key="57"/>
+          <note vol="70" pos="7176" pan="0" len="72" key="64"/>
+          <note vol="67" pos="7248" pan="0" len="24" key="58"/>
+          <note vol="63" pos="7272" pan="0" len="48" key="64"/>
+          <note vol="77" pos="7368" pan="0" len="72" key="57"/>
+          <note vol="71" pos="7464" pan="0" len="48" key="50"/>
+          <note vol="60" pos="7512" pan="0" len="48" key="64"/>
+          <note vol="73" pos="7560" pan="0" len="48" key="50"/>
+          <note vol="77" pos="7656" pan="0" len="72" key="57"/>
+        </pattern>
+      </track>
+      <track muted="0" name="metalish_dong01.ogg" type="0" solo="0">
+        <instrumenttrack vol="100" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="57" usemasterpitch="1">
+          <instrument name="audiofileprocessor">
+            <audiofileprocessor looped="0" reversed="0" stutter="0" eframe="1" interp="1" sframe="0" amp="100" src="misc/metalish_dong01.ogg" lframe="0"/>
+          </instrument>
+          <eldata fcut="14000" fwet="0" fres="0.5" ftype="0">
+            <elvol lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elcut lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elres lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+          </eldata>
+          <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+          <arpeggiator arp-enabled="0" arptime="200" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="1" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+          <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+          <fxchain numofeffects="0" enabled="0"/>
+        </instrumenttrack>
+        <pattern pos="0" steps="648" muted="0" name="Library Tension Notes — Music Box style" type="1">
+          <note vol="50" pos="0" pan="0" len="24" key="57"/>
+          <note vol="72" pos="0" pan="0" len="24" key="58"/>
+          <note vol="77" pos="0" pan="0" len="48" key="50"/>
+          <note vol="77" pos="96" pan="0" len="72" key="57"/>
+          <note vol="67" pos="192" pan="0" len="48" key="64"/>
+          <note vol="66" pos="240" pan="0" len="96" key="64"/>
+          <note vol="77" pos="384" pan="0" len="72" key="57"/>
+          <note vol="77" pos="480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="576" pan="0" len="72" key="50"/>
+          <note vol="77" pos="672" pan="0" len="72" key="57"/>
+          <note vol="69" pos="768" pan="0" len="72" key="64"/>
+          <note vol="69" pos="864" pan="0" len="72" key="64"/>
+          <note vol="77" pos="960" pan="0" len="72" key="57"/>
+          <note vol="51" pos="1032" pan="0" len="24" key="57"/>
+          <note vol="77" pos="1032" pan="0" len="24" key="58"/>
+          <note vol="77" pos="1056" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1152" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1248" pan="0" len="72" key="57"/>
+          <note vol="64" pos="1272" pan="0" len="48" key="64"/>
+          <note vol="71" pos="1344" pan="0" len="72" key="64"/>
+          <note vol="69" pos="1440" pan="0" len="72" key="64"/>
+          <note vol="77" pos="1536" pan="0" len="72" key="57"/>
+          <note vol="77" pos="1632" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1728" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1824" pan="0" len="96" key="57"/>
+          <note vol="73" pos="1920" pan="0" len="72" key="64"/>
+          <note vol="75" pos="2040" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2064" pan="0" len="48" key="58"/>
+          <note vol="54" pos="2088" pan="0" len="48" key="57"/>
+          <note vol="77" pos="2136" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2232" pan="0" len="72" key="50"/>
+          <note vol="67" pos="2328" pan="0" len="48" key="64"/>
+          <note vol="77" pos="2328" pan="0" len="72" key="50"/>
+          <note vol="77" pos="2424" pan="0" len="72" key="57"/>
+          <note vol="75" pos="2520" pan="0" len="72" key="64"/>
+          <note vol="70" pos="2616" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2712" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2808" pan="0" len="48" key="50"/>
+          <note vol="77" pos="2904" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3000" pan="0" len="72" key="57"/>
+          <note vol="66" pos="3096" pan="0" len="24" key="58"/>
+          <note vol="69" pos="3096" pan="0" len="48" key="64"/>
+          <note vol="67" pos="3192" pan="0" len="72" key="64"/>
+          <note vol="77" pos="3288" pan="0" len="72" key="57"/>
+          <note vol="62" pos="3360" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3384" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3576" pan="0" len="48" key="57"/>
+          <note vol="65" pos="3672" pan="0" len="48" key="64"/>
+          <note vol="65" pos="3768" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3864" pan="0" len="72" key="57"/>
+          <note vol="76" pos="3984" pan="0" len="48" key="50"/>
+          <note vol="72" pos="4080" pan="0" len="72" key="50"/>
+          <note vol="74" pos="4128" pan="0" len="24" key="58"/>
+          <note vol="75" pos="4176" pan="0" len="72" key="57"/>
+          <note vol="63" pos="4272" pan="0" len="48" key="64"/>
+          <note vol="66" pos="4368" pan="0" len="72" key="64"/>
+          <note vol="77" pos="4464" pan="0" len="72" key="57"/>
+          <note vol="77" pos="4560" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4656" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4752" pan="0" len="72" key="57"/>
+          <note vol="69" pos="4848" pan="0" len="72" key="64"/>
+          <note vol="69" pos="4944" pan="0" len="72" key="64"/>
+          <note vol="77" pos="5040" pan="0" len="72" key="57"/>
+          <note vol="77" pos="5136" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5232" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5328" pan="0" len="48" key="57"/>
+          <note vol="68" pos="5424" pan="0" len="48" key="64"/>
+          <note vol="60" pos="5520" pan="0" len="48" key="64"/>
+          <note vol="69" pos="5616" pan="0" len="48" key="57"/>
+          <note vol="67" pos="5712" pan="0" len="48" key="50"/>
+          <note vol="66" pos="5808" pan="0" len="48" key="50"/>
+          <note vol="71" pos="5928" pan="0" len="48" key="57"/>
+          <note vol="61" pos="6024" pan="0" len="48" key="64"/>
+          <note vol="60" pos="6120" pan="0" len="48" key="64"/>
+          <note vol="65" pos="6216" pan="0" len="48" key="57"/>
+          <note vol="65" pos="6312" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6408" pan="0" len="72" key="50"/>
+          <note vol="62" pos="6480" pan="0" len="48" key="64"/>
+          <note vol="77" pos="6504" pan="0" len="72" key="57"/>
+          <note vol="69" pos="6600" pan="0" len="72" key="64"/>
+          <note vol="68" pos="6696" pan="0" len="72" key="64"/>
+          <note vol="77" pos="6792" pan="0" len="72" key="57"/>
+          <note vol="77" pos="6888" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6984" pan="0" len="72" key="50"/>
+          <note vol="77" pos="7080" pan="0" len="72" key="57"/>
+          <note vol="70" pos="7176" pan="0" len="72" key="64"/>
+          <note vol="67" pos="7248" pan="0" len="24" key="58"/>
+          <note vol="63" pos="7272" pan="0" len="48" key="64"/>
+          <note vol="77" pos="7368" pan="0" len="72" key="57"/>
+          <note vol="71" pos="7464" pan="0" len="48" key="50"/>
+          <note vol="60" pos="7512" pan="0" len="48" key="64"/>
+          <note vol="73" pos="7560" pan="0" len="48" key="50"/>
+          <note vol="77" pos="7656" pan="0" len="72" key="57"/>
+        </pattern>
+      </track>
+      <track muted="0" name="Scary Bell" type="0" solo="0">
+        <instrumenttrack vol="100" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="57" usemasterpitch="1">
+          <instrument name="monstro">
+            <monstro e1hol_syncmode="0" e2hol_syncmode="0" e1pre_numerator="4" o2syn="0" l2att_numerator="4" f3e1="0" e1hol_numerator="4" o2synr="0" e1att_numerator="4" o2spo="0" f2l2="0" e2slo="0" s3l1="0" w1e2="0" p3l1="0" p3l2="0" l2phs="0" l2rat="1" f1l2="0" o3sub="-44.799999" l2att_syncmode="0" e1dec="0" w1l1="0" e2att_denominator="4" v3e2="0" v1l2="0" e2pre_denominator="4" l1rat="107.1" v2l2="0" p1e2="0" o2vol="0" v1e2="0" v1l1="0" v2e2="0" o3pan="0.1" e1sus="1" f2e2="0" e1pre_denominator="4" p3e2="0" e2dec_syncmode="0" o1vol="0" p2l2="0" v1e1="0" o1spo="0" o3vol="76.400002" e1att_denominator="4" l1rat_numerator="4" l2rat_numerator="4" o3synr="0" v3e1="0" l1phs="0.40000001" e2att="0" f3l1="0.018999999" e2att_numerator="4" e1pre="0" o1ftl="0" o2pan="0" v2l1="0" e1hol_denominator="4" e1rel_denominator="4" v2e1="0" l2rat_syncmode="0" l1wav="0" l1att_numerator="4" o3wav1="10" e2rel_numerator="4" p1l2="0" e2hol_numerator="4" s3e2="0" o1pw="50" e1slo="0" o1ssf="0" s3e1="0" f2e1="0" o1crs="0" l2att_denominator="4" o2ftr="0" e1rel="0" e1rel_numerator="4" l2att="0" p1l1="0" f3l2="0" o2crs="12" o1pan="0" e2dec="0" e1hol="0" e2att_syncmode="0" l1att="10" l1att_syncmode="0" e2pre_syncmode="0" o3crs="12" p2e2="0" e2rel_syncmode="0" o2ftl="-1" w1e1="0" p2e1="0" e1dec_syncmode="0" o1ftr="0" v3l2="0" o1ssr="0" e1att="0" o23mo="0" f2l1="0" w1l2="0" e2sus="1" e2dec_denominator="4" e2hol="0" e1dec_denominator="4" f1l1="0" e1att_syncmode="0" l2rat_denominator="4" e2rel="0" o3spo="0" e1pre_syncmode="0" o3wav2="6" e2dec_numerator="4" l1rat_denominator="4" e2rel_denominator="4" s3l2="0" e2hol_denominator="4" e2pre="0" f3e2="0" l1rat_syncmode="0" v3l1="0" o2wav="0" e1dec_numerator="4" p3e1="0" o3syn="0" e2pre_numerator="4" e1rel_syncmode="0" f1e2="0" l2wav="0" l1att_denominator="4" p1e1="0" f1e1="0" p2l1="0"/>
+          </instrument>
+          <eldata fcut="471" fwet="1" fres="0.5" ftype="1">
+            <elvol lamt="0" x100="0" hold="0" lspd_denominator="4" rel="0.1" att="0.016000001" ctlenvamt="0" amt="1" dec="0.54699999" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0" userwavefile="" latt="0" lspd="0.1"/>
+            <elcut lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elres lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+          </eldata>
+          <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+          <arpeggiator arp-enabled="0" arptime="100" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="1" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+          <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+          <fxchain numofeffects="2" enabled="1">
+            <effect on="1" autoquit_denominator="4" gate="0" name="ladspaeffect" autoquit_numerator="4" wet="1" autoquit_syncmode="0" autoquit="1">
+              <ladspacontrols ports="4">
+                <port02 data="0.99896997"/>
+                <port03 data="0.37543601"/>
+                <port04 data="0.24987499"/>
+                <port05 data="0.25"/>
+              </ladspacontrols>
+              <key>
+                <attribute value="caps" name="file"/>
+                <attribute value="Plate2x2" name="plugin"/>
+              </key>
+            </effect>
+            <effect on="0" autoquit_denominator="4" gate="0" name="ladspaeffect" autoquit_numerator="4" wet="1" autoquit_syncmode="0" autoquit="1">
+              <ladspacontrols ports="10">
+                <port02 data="-47.970001"/>
+                <port03 data="-47.970001"/>
+                <port04 data="-47.970001"/>
+                <port05 data="0"/>
+                <port06 data="0"/>
+                <port07 data="0"/>
+                <port08 data="0"/>
+                <port09 data="4.3200002"/>
+                <port010 data="5.4000001"/>
+                <port011 data="5.9400001"/>
+              </ladspacontrols>
+              <key>
+                <attribute value="caps" name="file"/>
+                <attribute value="Eq2x2" name="plugin"/>
+              </key>
+            </effect>
+          </fxchain>
+        </instrumenttrack>
+        <pattern pos="0" steps="648" muted="0" name="Library Tension Notes — Music Box style" type="1">
+          <note vol="50" pos="0" pan="0" len="24" key="57"/>
+          <note vol="72" pos="0" pan="0" len="24" key="58"/>
+          <note vol="77" pos="0" pan="0" len="48" key="50"/>
+          <note vol="77" pos="96" pan="0" len="72" key="57"/>
+          <note vol="67" pos="192" pan="0" len="48" key="64"/>
+          <note vol="66" pos="240" pan="0" len="96" key="64"/>
+          <note vol="77" pos="384" pan="0" len="72" key="57"/>
+          <note vol="77" pos="480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="576" pan="0" len="72" key="50"/>
+          <note vol="77" pos="672" pan="0" len="72" key="57"/>
+          <note vol="69" pos="768" pan="0" len="72" key="64"/>
+          <note vol="69" pos="864" pan="0" len="72" key="64"/>
+          <note vol="77" pos="960" pan="0" len="72" key="57"/>
+          <note vol="51" pos="1032" pan="0" len="24" key="57"/>
+          <note vol="77" pos="1032" pan="0" len="24" key="58"/>
+          <note vol="77" pos="1056" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1152" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1248" pan="0" len="72" key="57"/>
+          <note vol="64" pos="1272" pan="0" len="48" key="64"/>
+          <note vol="71" pos="1344" pan="0" len="72" key="64"/>
+          <note vol="69" pos="1440" pan="0" len="72" key="64"/>
+          <note vol="77" pos="1536" pan="0" len="72" key="57"/>
+          <note vol="77" pos="1632" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1728" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1824" pan="0" len="96" key="57"/>
+          <note vol="73" pos="1920" pan="0" len="72" key="64"/>
+          <note vol="75" pos="2040" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2064" pan="0" len="48" key="58"/>
+          <note vol="54" pos="2088" pan="0" len="48" key="57"/>
+          <note vol="77" pos="2136" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2232" pan="0" len="72" key="50"/>
+          <note vol="67" pos="2328" pan="0" len="48" key="64"/>
+          <note vol="77" pos="2328" pan="0" len="72" key="50"/>
+          <note vol="77" pos="2424" pan="0" len="72" key="57"/>
+          <note vol="75" pos="2520" pan="0" len="72" key="64"/>
+          <note vol="70" pos="2616" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2712" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2808" pan="0" len="48" key="50"/>
+          <note vol="77" pos="2904" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3000" pan="0" len="72" key="57"/>
+          <note vol="66" pos="3096" pan="0" len="24" key="58"/>
+          <note vol="69" pos="3096" pan="0" len="48" key="64"/>
+          <note vol="67" pos="3192" pan="0" len="72" key="64"/>
+          <note vol="77" pos="3288" pan="0" len="72" key="57"/>
+          <note vol="62" pos="3360" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3384" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3576" pan="0" len="48" key="57"/>
+          <note vol="65" pos="3672" pan="0" len="48" key="64"/>
+          <note vol="65" pos="3768" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3864" pan="0" len="72" key="57"/>
+          <note vol="76" pos="3984" pan="0" len="48" key="50"/>
+          <note vol="72" pos="4080" pan="0" len="72" key="50"/>
+          <note vol="74" pos="4128" pan="0" len="24" key="58"/>
+          <note vol="75" pos="4176" pan="0" len="72" key="57"/>
+          <note vol="63" pos="4272" pan="0" len="48" key="64"/>
+          <note vol="66" pos="4368" pan="0" len="72" key="64"/>
+          <note vol="77" pos="4464" pan="0" len="72" key="57"/>
+          <note vol="77" pos="4560" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4656" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4752" pan="0" len="72" key="57"/>
+          <note vol="69" pos="4848" pan="0" len="72" key="64"/>
+          <note vol="69" pos="4944" pan="0" len="72" key="64"/>
+          <note vol="77" pos="5040" pan="0" len="72" key="57"/>
+          <note vol="77" pos="5136" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5232" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5328" pan="0" len="48" key="57"/>
+          <note vol="68" pos="5424" pan="0" len="48" key="64"/>
+          <note vol="60" pos="5520" pan="0" len="48" key="64"/>
+          <note vol="69" pos="5616" pan="0" len="48" key="57"/>
+          <note vol="67" pos="5712" pan="0" len="48" key="50"/>
+          <note vol="66" pos="5808" pan="0" len="48" key="50"/>
+          <note vol="71" pos="5928" pan="0" len="48" key="57"/>
+          <note vol="61" pos="6024" pan="0" len="48" key="64"/>
+          <note vol="60" pos="6120" pan="0" len="48" key="64"/>
+          <note vol="65" pos="6216" pan="0" len="48" key="57"/>
+          <note vol="65" pos="6312" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6408" pan="0" len="72" key="50"/>
+          <note vol="62" pos="6480" pan="0" len="48" key="64"/>
+          <note vol="77" pos="6504" pan="0" len="72" key="57"/>
+          <note vol="69" pos="6600" pan="0" len="72" key="64"/>
+          <note vol="68" pos="6696" pan="0" len="72" key="64"/>
+          <note vol="77" pos="6792" pan="0" len="72" key="57"/>
+          <note vol="77" pos="6888" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6984" pan="0" len="72" key="50"/>
+          <note vol="77" pos="7080" pan="0" len="72" key="57"/>
+          <note vol="70" pos="7176" pan="0" len="72" key="64"/>
+          <note vol="67" pos="7248" pan="0" len="24" key="58"/>
+          <note vol="63" pos="7272" pan="0" len="48" key="64"/>
+          <note vol="77" pos="7368" pan="0" len="72" key="57"/>
+          <note vol="71" pos="7464" pan="0" len="48" key="50"/>
+          <note vol="60" pos="7512" pan="0" len="48" key="64"/>
+          <note vol="73" pos="7560" pan="0" len="48" key="50"/>
+          <note vol="77" pos="7656" pan="0" len="72" key="57"/>
+        </pattern>
+      </track>
+      <track muted="0" name="Beat/Bassline 0" type="1" solo="0">
+        <bbtrack>
+          <trackcontainer minimized="0" maximized="0" width="700" visible="1" height="300" type="bbtrackcontainer" y="5" x="610">
+            <track muted="0" name="Hard Kick" type="0" solo="0">
+              <instrumenttrack vol="100" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="45" usemasterpitch="1">
+                <instrument name="tripleoscillator">
+                  <tripleoscillator coarse2="-24" finer1="0" vol1="33" pan1="0" userwavefile1="" phoffset0="0" stphdetun1="0" coarse0="0" pan0="0" finel1="0" phoffset1="0" vol0="33" finel2="0" stphdetun2="0" stphdetun0="0" userwavefile0="waveforms/analogsqr.flac" modalgo3="2" coarse1="-12" wavetype1="0" modalgo2="4" finel0="0" phoffset2="0" userwavefile2="" pan2="0" finer0="0" modalgo1="2" wavetype2="1" wavetype0="0" vol2="33" finer2="0"/>
+                </instrument>
+                <eldata fcut="1" fwet="1" fres="10" ftype="11">
+                  <elvol lamt="0" x100="0" hold="0" lspd_denominator="4" rel="0.057999998" att="0" ctlenvamt="0" amt="1" dec="0.20900001" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0" userwavefile="" latt="0" lspd="0.1"/>
+                  <elcut lamt="0" x100="0" hold="0.061999999" lspd_denominator="4" rel="0.20299999" att="0" ctlenvamt="0" amt="0.125" dec="0.114" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.22499999" userwavefile="" latt="0" lspd="0.1"/>
+                  <elres lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+                </eldata>
+                <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+                <arpeggiator arp-enabled="0" arptime="100" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="1" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+                <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+                <fxchain numofeffects="5" enabled="1">
+                  <effect on="1" autoquit_denominator="4" gate="0" name="ladspaeffect" autoquit_numerator="4" wet="1" autoquit_syncmode="0" autoquit="1">
+                    <ladspacontrols link="1" ports="14">
+                      <port01 data="1.5925" link="1"/>
+                      <port02 data="0.99997503" link="1"/>
+                      <port03 data="20" link="1"/>
+                      <port04 data="0" link="1"/>
+                      <port05 data="0" link="1"/>
+                      <port06 data="0" link="1"/>
+                      <port07 data="0.99989998" link="1"/>
+                      <port11 data="1.5925"/>
+                      <port12 data="0.99997503"/>
+                      <port13 data="20"/>
+                      <port14 data="0"/>
+                      <port15 data="0"/>
+                      <port16 data="0"/>
+                      <port17 data="0.99989998"/>
+                    </ladspacontrols>
+                    <key>
+                      <attribute value="caps" name="file"/>
+                      <attribute value="AmpIV" name="plugin"/>
+                    </key>
+                  </effect>
+                  <effect on="1" autoquit_denominator="4" gate="0" name="ladspaeffect" autoquit_numerator="4" wet="1" autoquit_syncmode="0" autoquit="1">
+                    <ladspacontrols link="1" ports="6">
+                      <port00 data="-15" link="1"/>
+                      <port01 data="1" link="1"/>
+                      <port02 data="0" link="1"/>
+                      <port10 data="-15"/>
+                      <port11 data="1"/>
+                      <port12 data="0"/>
+                    </ladspacontrols>
+                    <key>
+                      <attribute value="hard_limiter_1413" name="file"/>
+                      <attribute value="hardLimiter" name="plugin"/>
+                    </key>
+                  </effect>
+                  <effect on="1" autoquit_denominator="4" gate="0" name="ladspaeffect" autoquit_numerator="4" wet="1" autoquit_syncmode="0" autoquit="1">
+                    <ladspacontrols ports="10">
+                      <port02 data="0"/>
+                      <port03 data="11.34"/>
+                      <port04 data="8.6400003"/>
+                      <port05 data="13.14"/>
+                      <port06 data="8.1000004"/>
+                      <port07 data="-48"/>
+                      <port08 data="-4.1399999"/>
+                      <port09 data="3.4200001"/>
+                      <port010 data="5.2199998"/>
+                      <port011 data="11.16"/>
+                    </ladspacontrols>
+                    <key>
+                      <attribute value="caps" name="file"/>
+                      <attribute value="Eq2x2" name="plugin"/>
+                    </key>
+                  </effect>
+                  <effect on="1" autoquit_denominator="4" gate="0" name="ladspaeffect" autoquit_numerator="4" wet="1" autoquit_syncmode="0" autoquit="1">
+                    <ladspacontrols ports="10">
+                      <port02 data="-48"/>
+                      <port03 data="5.04"/>
+                      <port04 data="7.02"/>
+                      <port05 data="6.8400002"/>
+                      <port06 data="5.2199998"/>
+                      <port07 data="-3.0599999"/>
+                      <port08 data="2.8800001"/>
+                      <port09 data="3.0599999"/>
+                      <port010 data="5.2199998"/>
+                      <port011 data="5.9400001"/>
+                    </ladspacontrols>
+                    <key>
+                      <attribute value="caps" name="file"/>
+                      <attribute value="Eq2x2" name="plugin"/>
+                    </key>
+                  </effect>
+                  <effect on="1" autoquit_denominator="4" gate="0" name="ladspaeffect" autoquit_numerator="4" wet="1" autoquit_syncmode="0" autoquit="1">
+                    <ladspacontrols link="1" ports="6">
+                      <port00 data="0" link="1"/>
+                      <port01 data="1" link="1"/>
+                      <port02 data="0" link="1"/>
+                      <port10 data="0"/>
+                      <port11 data="1"/>
+                      <port12 data="0"/>
+                    </ladspacontrols>
+                    <key>
+                      <attribute value="hard_limiter_1413" name="file"/>
+                      <attribute value="hardLimiter" name="plugin"/>
+                    </key>
+                  </effect>
+                </fxchain>
+              </instrumenttrack>
+              <pattern pos="0" steps="16" muted="0" name="Hard Kick" type="0"/>
+            </track>
+            <track muted="0" name="Bass-Mania" type="0" solo="0">
+              <instrumenttrack vol="59" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="57" usemasterpitch="1">
+                <instrument name="audiofileprocessor">
+                  <audiofileprocessor looped="0" reversed="0" stutter="0" eframe="0.99993801" interp="1" sframe="0" amp="100" src="misc/bass!.ogg" lframe="0"/>
+                </instrument>
+                <eldata fcut="14000" fwet="0" fres="0.5" ftype="0">
+                  <elvol lamt="0" x100="0" hold="0" lspd_denominator="4" rel="0.29100001" att="0" ctlenvamt="0" amt="1" dec="0" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="1" userwavefile="" latt="0" lspd="0.1"/>
+                  <elcut lamt="0" x100="0" hold="0.49900001" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.49900001" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.50099999" userwavefile="" latt="0" lspd="0.1"/>
+                  <elres lamt="0" x100="0" hold="0.49900001" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.49900001" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.50099999" userwavefile="" latt="0" lspd="0.1"/>
+                </eldata>
+                <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+                <arpeggiator arp-enabled="1" arptime="214" arpgate="200" arpdir="2" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="5" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+                <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+                <fxchain numofeffects="0" enabled="0"/>
+              </instrumenttrack>
+              <pattern pos="0" steps="16" muted="0" name="Bass-Mania" type="0"/>
+            </track>
+            <track muted="0" name="synth_acid01.ogg" type="0" solo="0">
+              <instrumenttrack vol="100" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="57" usemasterpitch="1">
+                <instrument name="audiofileprocessor">
+                  <audiofileprocessor looped="0" reversed="0" stutter="0" eframe="1" interp="1" sframe="0" amp="100" src="basses/synth_acid01.ogg" lframe="0"/>
+                </instrument>
+                <eldata fcut="14000" fwet="0" fres="0.5" ftype="0">
+                  <elvol lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+                  <elcut lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+                  <elres lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+                </eldata>
+                <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+                <arpeggiator arp-enabled="0" arptime="200" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="1" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+                <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+                <fxchain numofeffects="0" enabled="0"/>
+              </instrumenttrack>
+              <pattern pos="0" steps="16" muted="0" name="synth_acid01.ogg" type="0"/>
+            </track>
+          </trackcontainer>
+        </bbtrack>
+      </track>
+      <track muted="0" name="synth_acid02.ogg" type="0" solo="0">
+        <instrumenttrack vol="100" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="57" usemasterpitch="1">
+          <instrument name="audiofileprocessor">
+            <audiofileprocessor looped="0" reversed="0" stutter="0" eframe="1" interp="1" sframe="0" amp="100" src="basses/synth_acid02.ogg" lframe="0"/>
+          </instrument>
+          <eldata fcut="14000" fwet="0" fres="0.5" ftype="0">
+            <elvol lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elcut lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elres lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+          </eldata>
+          <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+          <arpeggiator arp-enabled="0" arptime="200" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="1" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+          <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+          <fxchain numofeffects="0" enabled="0"/>
+        </instrumenttrack>
+        <pattern pos="0" steps="648" muted="0" name="Library Tension Notes — Music Box style" type="1">
+          <note vol="50" pos="0" pan="0" len="24" key="57"/>
+          <note vol="72" pos="0" pan="0" len="24" key="58"/>
+          <note vol="77" pos="0" pan="0" len="48" key="50"/>
+          <note vol="77" pos="96" pan="0" len="72" key="57"/>
+          <note vol="67" pos="192" pan="0" len="48" key="64"/>
+          <note vol="66" pos="240" pan="0" len="96" key="64"/>
+          <note vol="77" pos="384" pan="0" len="72" key="57"/>
+          <note vol="77" pos="480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="576" pan="0" len="72" key="50"/>
+          <note vol="77" pos="672" pan="0" len="72" key="57"/>
+          <note vol="69" pos="768" pan="0" len="72" key="64"/>
+          <note vol="69" pos="864" pan="0" len="72" key="64"/>
+          <note vol="77" pos="960" pan="0" len="72" key="57"/>
+          <note vol="51" pos="1032" pan="0" len="24" key="57"/>
+          <note vol="77" pos="1032" pan="0" len="24" key="58"/>
+          <note vol="77" pos="1056" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1152" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1248" pan="0" len="72" key="57"/>
+          <note vol="64" pos="1272" pan="0" len="48" key="64"/>
+          <note vol="71" pos="1344" pan="0" len="72" key="64"/>
+          <note vol="69" pos="1440" pan="0" len="72" key="64"/>
+          <note vol="77" pos="1536" pan="0" len="72" key="57"/>
+          <note vol="77" pos="1632" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1728" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1824" pan="0" len="96" key="57"/>
+          <note vol="73" pos="1920" pan="0" len="72" key="64"/>
+          <note vol="75" pos="2040" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2064" pan="0" len="48" key="58"/>
+          <note vol="54" pos="2088" pan="0" len="48" key="57"/>
+          <note vol="77" pos="2136" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2232" pan="0" len="72" key="50"/>
+          <note vol="67" pos="2328" pan="0" len="48" key="64"/>
+          <note vol="77" pos="2328" pan="0" len="72" key="50"/>
+          <note vol="77" pos="2424" pan="0" len="72" key="57"/>
+          <note vol="75" pos="2520" pan="0" len="72" key="64"/>
+          <note vol="70" pos="2616" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2712" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2808" pan="0" len="48" key="50"/>
+          <note vol="77" pos="2904" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3000" pan="0" len="72" key="57"/>
+          <note vol="66" pos="3096" pan="0" len="24" key="58"/>
+          <note vol="69" pos="3096" pan="0" len="48" key="64"/>
+          <note vol="67" pos="3192" pan="0" len="72" key="64"/>
+          <note vol="77" pos="3288" pan="0" len="72" key="57"/>
+          <note vol="62" pos="3360" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3384" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3576" pan="0" len="48" key="57"/>
+          <note vol="65" pos="3672" pan="0" len="48" key="64"/>
+          <note vol="65" pos="3768" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3864" pan="0" len="72" key="57"/>
+          <note vol="76" pos="3984" pan="0" len="48" key="50"/>
+          <note vol="72" pos="4080" pan="0" len="72" key="50"/>
+          <note vol="74" pos="4128" pan="0" len="24" key="58"/>
+          <note vol="75" pos="4176" pan="0" len="72" key="57"/>
+          <note vol="63" pos="4272" pan="0" len="48" key="64"/>
+          <note vol="66" pos="4368" pan="0" len="72" key="64"/>
+          <note vol="77" pos="4464" pan="0" len="72" key="57"/>
+          <note vol="77" pos="4560" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4656" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4752" pan="0" len="72" key="57"/>
+          <note vol="69" pos="4848" pan="0" len="72" key="64"/>
+          <note vol="69" pos="4944" pan="0" len="72" key="64"/>
+          <note vol="77" pos="5040" pan="0" len="72" key="57"/>
+          <note vol="77" pos="5136" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5232" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5328" pan="0" len="48" key="57"/>
+          <note vol="68" pos="5424" pan="0" len="48" key="64"/>
+          <note vol="60" pos="5520" pan="0" len="48" key="64"/>
+          <note vol="69" pos="5616" pan="0" len="48" key="57"/>
+          <note vol="67" pos="5712" pan="0" len="48" key="50"/>
+          <note vol="66" pos="5808" pan="0" len="48" key="50"/>
+          <note vol="71" pos="5928" pan="0" len="48" key="57"/>
+          <note vol="61" pos="6024" pan="0" len="48" key="64"/>
+          <note vol="60" pos="6120" pan="0" len="48" key="64"/>
+          <note vol="65" pos="6216" pan="0" len="48" key="57"/>
+          <note vol="65" pos="6312" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6408" pan="0" len="72" key="50"/>
+          <note vol="62" pos="6480" pan="0" len="48" key="64"/>
+          <note vol="77" pos="6504" pan="0" len="72" key="57"/>
+          <note vol="69" pos="6600" pan="0" len="72" key="64"/>
+          <note vol="68" pos="6696" pan="0" len="72" key="64"/>
+          <note vol="77" pos="6792" pan="0" len="72" key="57"/>
+          <note vol="77" pos="6888" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6984" pan="0" len="72" key="50"/>
+          <note vol="77" pos="7080" pan="0" len="72" key="57"/>
+          <note vol="70" pos="7176" pan="0" len="72" key="64"/>
+          <note vol="67" pos="7248" pan="0" len="24" key="58"/>
+          <note vol="63" pos="7272" pan="0" len="48" key="64"/>
+          <note vol="77" pos="7368" pan="0" len="72" key="57"/>
+          <note vol="71" pos="7464" pan="0" len="48" key="50"/>
+          <note vol="60" pos="7512" pan="0" len="48" key="64"/>
+          <note vol="73" pos="7560" pan="0" len="48" key="50"/>
+          <note vol="77" pos="7656" pan="0" len="72" key="57"/>
+        </pattern>
+      </track>
+      <track muted="0" name="bass_acid02.ogg" type="0" solo="0">
+        <instrumenttrack vol="100" pitch="0" fxch="0" pan="0" pitchrange="1" basenote="57" usemasterpitch="1">
+          <instrument name="audiofileprocessor">
+            <audiofileprocessor looped="0" reversed="0" stutter="0" eframe="1" interp="1" sframe="0" amp="100" src="basses/bass_acid02.ogg" lframe="0"/>
+          </instrument>
+          <eldata fcut="14000" fwet="0" fres="0.5" ftype="0">
+            <elvol lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elcut lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+            <elres lamt="0" x100="0" hold="0.5" lspd_denominator="4" rel="0.1" att="0" ctlenvamt="0" amt="0" dec="0.5" lshp="0" lspd_numerator="4" pdel="0" lpdel="0" lspd_syncmode="0" sustain="0.5" userwavefile="" latt="0" lspd="0.1"/>
+          </eldata>
+          <chordcreator chord="0" chord-enabled="0" chordrange="1"/>
+          <arpeggiator arp-enabled="0" arptime="200" arpgate="100" arpdir="0" arpmiss="0" arptime_syncmode="0" arptime_denominator="4" arptime_numerator="4" arprange="1" arpmode="0" arpcycle="0" arp="0" arpskip="0"/>
+          <midiport fixedinputvelocity="-1" fixedoutputnote="-1" outputchannel="1" inputchannel="0" outputprogram="1" readable="0" basevelocity="63" fixedoutputvelocity="-1" inputcontroller="0" writable="0" outputcontroller="0"/>
+          <fxchain numofeffects="0" enabled="0"/>
+        </instrumenttrack>
+        <pattern pos="0" steps="648" muted="0" name="Library Tension Notes — Music Box style" type="1">
+          <note vol="50" pos="0" pan="0" len="24" key="57"/>
+          <note vol="72" pos="0" pan="0" len="24" key="58"/>
+          <note vol="77" pos="0" pan="0" len="48" key="50"/>
+          <note vol="77" pos="96" pan="0" len="72" key="57"/>
+          <note vol="67" pos="192" pan="0" len="48" key="64"/>
+          <note vol="66" pos="240" pan="0" len="96" key="64"/>
+          <note vol="77" pos="384" pan="0" len="72" key="57"/>
+          <note vol="77" pos="480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="576" pan="0" len="72" key="50"/>
+          <note vol="77" pos="672" pan="0" len="72" key="57"/>
+          <note vol="69" pos="768" pan="0" len="72" key="64"/>
+          <note vol="69" pos="864" pan="0" len="72" key="64"/>
+          <note vol="77" pos="960" pan="0" len="72" key="57"/>
+          <note vol="51" pos="1032" pan="0" len="24" key="57"/>
+          <note vol="77" pos="1032" pan="0" len="24" key="58"/>
+          <note vol="77" pos="1056" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1152" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1248" pan="0" len="72" key="57"/>
+          <note vol="64" pos="1272" pan="0" len="48" key="64"/>
+          <note vol="71" pos="1344" pan="0" len="72" key="64"/>
+          <note vol="69" pos="1440" pan="0" len="72" key="64"/>
+          <note vol="77" pos="1536" pan="0" len="72" key="57"/>
+          <note vol="77" pos="1632" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1728" pan="0" len="72" key="50"/>
+          <note vol="77" pos="1824" pan="0" len="96" key="57"/>
+          <note vol="73" pos="1920" pan="0" len="72" key="64"/>
+          <note vol="75" pos="2040" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2064" pan="0" len="48" key="58"/>
+          <note vol="54" pos="2088" pan="0" len="48" key="57"/>
+          <note vol="77" pos="2136" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2232" pan="0" len="72" key="50"/>
+          <note vol="67" pos="2328" pan="0" len="48" key="64"/>
+          <note vol="77" pos="2328" pan="0" len="72" key="50"/>
+          <note vol="77" pos="2424" pan="0" len="72" key="57"/>
+          <note vol="75" pos="2520" pan="0" len="72" key="64"/>
+          <note vol="70" pos="2616" pan="0" len="72" key="64"/>
+          <note vol="77" pos="2712" pan="0" len="72" key="57"/>
+          <note vol="77" pos="2808" pan="0" len="48" key="50"/>
+          <note vol="77" pos="2904" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3000" pan="0" len="72" key="57"/>
+          <note vol="66" pos="3096" pan="0" len="24" key="58"/>
+          <note vol="69" pos="3096" pan="0" len="48" key="64"/>
+          <note vol="67" pos="3192" pan="0" len="72" key="64"/>
+          <note vol="77" pos="3288" pan="0" len="72" key="57"/>
+          <note vol="62" pos="3360" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3384" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3480" pan="0" len="72" key="50"/>
+          <note vol="77" pos="3576" pan="0" len="48" key="57"/>
+          <note vol="65" pos="3672" pan="0" len="48" key="64"/>
+          <note vol="65" pos="3768" pan="0" len="48" key="64"/>
+          <note vol="77" pos="3864" pan="0" len="72" key="57"/>
+          <note vol="76" pos="3984" pan="0" len="48" key="50"/>
+          <note vol="72" pos="4080" pan="0" len="72" key="50"/>
+          <note vol="74" pos="4128" pan="0" len="24" key="58"/>
+          <note vol="75" pos="4176" pan="0" len="72" key="57"/>
+          <note vol="63" pos="4272" pan="0" len="48" key="64"/>
+          <note vol="66" pos="4368" pan="0" len="72" key="64"/>
+          <note vol="77" pos="4464" pan="0" len="72" key="57"/>
+          <note vol="77" pos="4560" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4656" pan="0" len="72" key="50"/>
+          <note vol="77" pos="4752" pan="0" len="72" key="57"/>
+          <note vol="69" pos="4848" pan="0" len="72" key="64"/>
+          <note vol="69" pos="4944" pan="0" len="72" key="64"/>
+          <note vol="77" pos="5040" pan="0" len="72" key="57"/>
+          <note vol="77" pos="5136" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5232" pan="0" len="48" key="50"/>
+          <note vol="69" pos="5328" pan="0" len="48" key="57"/>
+          <note vol="68" pos="5424" pan="0" len="48" key="64"/>
+          <note vol="60" pos="5520" pan="0" len="48" key="64"/>
+          <note vol="69" pos="5616" pan="0" len="48" key="57"/>
+          <note vol="67" pos="5712" pan="0" len="48" key="50"/>
+          <note vol="66" pos="5808" pan="0" len="48" key="50"/>
+          <note vol="71" pos="5928" pan="0" len="48" key="57"/>
+          <note vol="61" pos="6024" pan="0" len="48" key="64"/>
+          <note vol="60" pos="6120" pan="0" len="48" key="64"/>
+          <note vol="65" pos="6216" pan="0" len="48" key="57"/>
+          <note vol="65" pos="6312" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6408" pan="0" len="72" key="50"/>
+          <note vol="62" pos="6480" pan="0" len="48" key="64"/>
+          <note vol="77" pos="6504" pan="0" len="72" key="57"/>
+          <note vol="69" pos="6600" pan="0" len="72" key="64"/>
+          <note vol="68" pos="6696" pan="0" len="72" key="64"/>
+          <note vol="77" pos="6792" pan="0" len="72" key="57"/>
+          <note vol="77" pos="6888" pan="0" len="72" key="50"/>
+          <note vol="77" pos="6984" pan="0" len="72" key="50"/>
+          <note vol="77" pos="7080" pan="0" len="72" key="57"/>
+          <note vol="70" pos="7176" pan="0" len="72" key="64"/>
+          <note vol="67" pos="7248" pan="0" len="24" key="58"/>
+          <note vol="63" pos="7272" pan="0" len="48" key="64"/>
+          <note vol="77" pos="7368" pan="0" len="72" key="57"/>
+          <note vol="71" pos="7464" pan="0" len="48" key="50"/>
+          <note vol="60" pos="7512" pan="0" len="48" key="64"/>
+          <note vol="73" pos="7560" pan="0" len="48" key="50"/>
+          <note vol="77" pos="7656" pan="0" len="72" key="57"/>
+        </pattern>
+      </track>
+    </trackcontainer>
+    <track muted="0" name="Automation track" type="6" solo="0">
+      <automationtrack/>
+      <automationpattern pos="0" name="Numerator" len="0" tens="1" mute="0" prog="0"/>
+      <automationpattern pos="0" name="Denominator" len="0" tens="1" mute="0" prog="0"/>
+      <automationpattern pos="0" name="Tempo" len="0" tens="1" mute="0" prog="0"/>
+      <automationpattern pos="0" name="Master volume" len="0" tens="1" mute="0" prog="0"/>
+      <automationpattern pos="0" name="Master pitch" len="0" tens="1" mute="0" prog="0"/>
+    </track>
+    <fxmixer minimized="0" maximized="0" width="540" visible="1" height="337" y="310" x="5">
+      <fxchannel muted="0" num="0" volume="1" name="Master" soloed="0">
+        <fxchain numofeffects="0" enabled="0"/>
+      </fxchannel>
+    </fxmixer>
+    <ControllerRackView minimized="0" maximized="0" width="350" visible="1" height="200" y="310" x="680"/>
+    <pianoroll minimized="0" maximized="1" width="860" visible="0" height="480" y="5" x="5"/>
+    <automationeditor minimized="0" maximized="0" width="860" visible="0" height="480" y="1" x="391"/>
+    <projectnotes minimized="0" maximized="0" width="834" visible="0" height="300" y="10" x="700"><![CDATA[<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-family:'Noto Sans'; font-size:10pt; font-weight:400; font-style:normal;">
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" color:#e0e0e0;">Enter project notes here</span></p></body></html>]]></projectnotes>
+    <timeline lp0pos="0" lpstate="0" lp1pos="192"/>
+    <controllers/>
+  </song>
+</lmms-project>
