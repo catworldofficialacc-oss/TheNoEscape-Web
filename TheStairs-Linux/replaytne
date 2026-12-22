@@ -1,0 +1,54 @@
+#!/bin/sh
+# The No Escape — replaytne command.
+# Usage: replaytne filename.replay
+# Opens replay-tne.html in a movable standalone Electron window.
+set -eu
+DIR="/home/liam/Desktop/TheNoEscape/TheNoEscape-Linux"
+
+if [ "$#" -ne 1 ]; then
+  printf 'Usage: replaytne filename.replay\n' >&2
+  exit 2
+fi
+RAW="$1"
+case "$RAW" in
+  /*) FILE="$RAW" ;;
+  *) FILE="$PWD/$RAW" ;;
+esac
+if [ ! -f "$FILE" ]; then
+  printf 'replaytne: no such replay file: %s\n' "$RAW" >&2
+  exit 1
+fi
+case "$FILE" in
+  *.replay|*.replays) ;;
+  *) printf 'replaytne: expected a .replay or .replays file: %s\n' "$RAW" >&2; exit 1 ;;
+esac
+
+find_electron() {
+  if [ -x "$DIR/app/node_modules/.bin/electron" ]; then printf '%s\n' "$DIR/app/node_modules/.bin/electron"; return 0; fi
+  p=$(command -v electron 2>/dev/null || true); if [ -n "$p" ]; then printf '%s\n' "$p"; return 0; fi
+  for n in electron45 electron44 electron43 electron42 electron41 electron40 electron39 electron38 electron37 electron36 electron35 electron34 electron33 electron32 electron31 electron30 electron29 electron28; do
+    p=$(command -v "$n" 2>/dev/null || true); if [ -n "$p" ]; then printf '%s\n' "$p"; return 0; fi
+  done
+  if [ -x "/Applications/Electron.app/Contents/MacOS/Electron" ]; then printf '%s\n' "/Applications/Electron.app/Contents/MacOS/Electron"; return 0; fi
+  return 1
+}
+
+ELECTRON=$(find_electron || true)
+if [ -n "$ELECTRON" ]; then
+  exec env TNE_REPLAY_FILE="$FILE" "$ELECTRON" "$DIR/app/replay-main.js" "$FILE"
+fi
+
+if [ -x "$DIR/app/node_modules/electron/dist/electron.exe" ] && command -v wine >/dev/null 2>&1; then
+  WFILE=$(winepath -w "$FILE" 2>/dev/null || printf '%s' "$FILE")
+  WMAIN=$(winepath -w "$DIR/app/replay-main.js" 2>/dev/null || printf '%s' "$DIR/app/replay-main.js")
+  exec env TNE_REPLAY_FILE="$WFILE" wine "$DIR/app/node_modules/electron/dist/electron.exe" "$WMAIN" "$WFILE"
+fi
+
+cat >&2 <<EOF
+replaytne: Electron was not found.
+Install it with:
+  sudo pacman -S electron
+or, from this folder:
+  cd "$DIR/app" && npm install electron
+EOF
+exit 1

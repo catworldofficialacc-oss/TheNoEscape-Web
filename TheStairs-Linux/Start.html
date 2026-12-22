@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Stairs</title>
+<link rel="stylesheet" href="css/style.css?v=134">
+<link rel="stylesheet" href="css/buddies.css?v=6">
+<link rel="stylesheet" href="css/achievements.css?v=4">
+<link rel="stylesheet" href="css/loading.css?v=stairs8">
+</head>
+<body data-game="under">
+<div id="studioSplash" class="studioSplash" role="img" aria-label="CAT Entertainment presents">
+  <div class="studioStatic blue" aria-hidden="true"></div>
+  <div class="studioStatic red" aria-hidden="true"></div>
+  <div class="studioScan" aria-hidden="true"></div>
+  <div class="studioVignette" aria-hidden="true"></div>
+  <div class="studioWrap">
+    <div class="studioGlow" aria-hidden="true"></div>
+    <div class="studioScale"><div class="studioShake">
+      <img class="studioLogo" src="assets/CatEnt.png" alt="" draggable="false">
+    </div></div>
+    <div class="studioRule" aria-hidden="true"></div>
+    <div class="studioPresents" aria-hidden="true">Presents</div>
+  </div>
+</div>
+<div id="loadScreen" class="loadScreen" role="status" aria-live="polite">
+  <div class="loadShots" id="loadShots"></div>
+  <div class="loadShade"></div><div class="loadGrain"></div><div class="loadFrame"></div>
+  <div class="loadBrand">
+    <div class="loadKicker">The stairwell is loading</div>
+    <div class="loadLogo"><span>The</span> Stairs</div>
+    <div class="loadTagline" id="loadTagline">KEEP CLIMBING</div>
+  </div>
+  <div class="loadInfo">
+    <div class="loadSceneLabel" id="loadSceneLabel">PREVIEW // THE STAIRWELL</div>
+    <div class="loadStatusRow"><span id="loadStatus">Tuning the echo</span><span id="loadPct">0%</span></div>
+    <div class="loadBar"><i id="loadBarFill"></i></div>
+    <div class="loadTip"><span>WASD MOVE &nbsp;/&nbsp; E INTERACT &nbsp;/&nbsp; CTRL CROUCH</span><span>THE STAIRS // BOOT SEQUENCE</span></div>
+  </div>
+</div>
+<script src="js/00-loading.js?v=stairs9"></script>
+<script>
+/* Wait for the game scripts instead of throwing if a button is clicked early. */
+function __gameCall(name,a,b){
+  var f=window[name];
+  if(typeof f==="function"){f(a,b);return;}
+  addEventListener("load",function(){
+    var g=window[name];
+    if(typeof g==="function"){try{g(a,b)}catch(e){}}
+  },{once:true});
+}
+/* Close the game window. Browsers only allow this for script-opened windows,
+   so show a short "close this tab" notice if the close request is refused. */
+function quitGame(){
+  try{window.close()}catch(e){}
+  setTimeout(function(){
+    var ov=document.getElementById("quitOv");
+    if(ov)ov.style.display="flex";
+  },400);
+}
+function closeQuitOverlay(){
+  var ov=document.getElementById("quitOv");
+  if(ov)ov.style.display="none";
+}
+</script>
+<script>
+window.addEventListener('error',function(e){
+  var d=document.createElement('div');d.style.cssText='position:fixed;left:8px;top:8px;z-index:999999;max-width:min(92vw,720px);padding:10px 12px;background:#300;color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;border:1px solid #f66';
+  d.textContent='JS ERROR: '+(e.message||e.error)+(e.filename?'\n'+e.filename+':'+e.lineno+':'+e.colno:'');
+  (document.body||document.documentElement).appendChild(d);
+});
+window.addEventListener('unhandledrejection',function(e){
+  var d=document.createElement('div');d.style.cssText='position:fixed;left:8px;top:8px;z-index:999999;max-width:min(92vw,720px);padding:10px 12px;background:#330;color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;border:1px solid #fc6';
+  d.textContent='PROMISE ERROR: '+(e.reason&&e.reason.message||e.reason||e);
+  (document.body||document.documentElement).appendChild(d);
+});
+</script>
+<div id="hud">
+  <div id="title">The Stairs</div>
+  <div>WASD / Arrows — Move &nbsp; Mouse — Look &nbsp; Shift — Sprint</div>
+  <div>E — Interact / Pick up items &nbsp; Ctrl — Crouch (toggle, silent) &nbsp; 1–3 — Hold slot &nbsp; left click — Flashlight &nbsp; B — Buddy &nbsp; R — Reroll (offline) &nbsp; J / L — Turn</div>
+  <div id="stats"></div>
+</div>
+<div id="cross"></div>
+<div class="layer" id="vig"></div><div class="layer" id="dark"></div><div class="layer" id="red"></div><div class="layer" id="green"></div><div class="layer" id="cruc"></div>
+<div id="msg"></div>
+<div id="slotbar"></div>
+<div id="hint">click — flashlight + lock • esc — menu</div>
+<div id="banishFeed"></div>
+<div id="mpChat"><div id="chatLog"></div><input id="chatIn" placeholder="Chat — press T to talk (AI can move)" autocomplete="off"></div>
+<div id="touchUI"><button id="editDone">DONE</button><div id="touchLook"></div>
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <button class="tbtn" id="tE">E</button><button class="tbtn" id="tF">LIGHT</button>
+</div>
+<button id="menuBtn" onclick="__gameCall('openMenu')">MENU</button>
+<div class="ov" id="menuOv"><div class="card menuCard">
+  <h1>SESSIONS</h1>
+  <div id="menuMeta"></div>
+  <div id="sessionGrid" class="sessionGrid"></div>
+  <div id="menuStatus"></div>
+  <div class="menuActions">
+    <button onclick="newSession()">NEW</button>
+    <button id="buyBtn" onclick="buySession()">Buy session — 1000 coins</button>
+    <button onclick="openSettings('menu')">SETTINGS</button>
+    <button onclick="__gameCall('openAchievements')">ACHIEVEMENTS</button>
+    <button onclick="resetProgress()">RESET PROGRESS</button>
+    <button id="menuBackBtn" onclick="closeMenu(true)">RESUME</button>
+    <button onclick="quitToMenu()">QUIT</button>
+  </div>
+</div></div>
+<div class="ov" id="dead"></div>
+<div class="ov" id="start">
+  <div class="menuBg" aria-hidden="true"><img class="menuShot" src="assets/loading/horrid.jpg?v=2" alt=""></div>
+  <div class="menuScrim" aria-hidden="true"></div>
+  <div class="menuInner">
+    <div class="chapterTag">CHAPTER 3 <span>//</span> THE STAIRWELL</div>
+    <div class="menuTitle"><span class="titleThe">The</span><span class="titleMain">Stairs</span></div>
+    <p class="menuDesc">Climb the stairwell. Flight after flight, landing after landing, all the way to the top.</p>
+    <div class="mainBtns">
+      <button id="startBtn" class="primary">PLAY</button>
+      <button onclick="__gameCall('startMultiplayer')">MULTIPLAYER — LAN</button>
+      <button onclick="__gameCall('startOnline')">ONLINE WORLD</button>
+      <button onclick="__gameCall('openSettings','title')">SETTINGS</button>
+      <button onclick="__gameCall('openHow')">HOW TO PLAY</button>
+      <button onclick="__gameCall('openAchievements')">ACHIEVEMENTS</button>
+      <button class="quitBtn" onclick="quitGame()">QUIT GAME</button>
+    </div>
+  </div>
+  <div class="menuFoot">
+    <div class="footWorld"><label for="worldCodeIn">World code</label><input id="worldCodeIn" type="text" list="worldCodes" maxlength="32" value="NOE001" spellcheck="false"><datalist id="worldCodes"></datalist></div>
+    <div class="footCredit">&copy; 2026 The Stairs</div>
+  </div>
+</div>
+<div class="ov" id="quitOv"><div class="card">
+  <h1>THANKS FOR PLAYING</h1>
+  <p>Your browser blocked the automatic close. You can close this tab or window now.</p>
+  <div class="mainBtns"><button onclick="closeQuitOverlay()">BACK</button></div>
+</div></div>
+<div class="ov" id="settingsOv"><div class="card">
+  <h1>SETTINGS</h1>
+  <div class="setRow"><label for="brightIn">Brightness</label><input id="brightIn" type="range" min=".3" max="3" step=".05" value="1"><span id="brightVal" class="val">1.00</span></div>
+  <div class="setRow"><label for="volIn">Volume</label><input id="volIn" type="range" min="0" max="1" step=".01" value="1"><span id="volVal" class="val">100%</span></div>
+  <div class="setRow"><label for="flashIn">Flashlight body color</label><input id="flashIn" type="color" value="#5a6066"><span class="val">object</span></div>
+  <div class="setRow"><label>Player model</label><button id="avatarBtn" onclick="toggleAvatarGender()">Male</button><span id="avatarVal" class="val">male</span></div>
+  <div class="setRow"><label for="nameIn">Player name</label><input id="nameIn" type="text" maxlength="12" placeholder="Player"><span class="val">chat</span></div>
+  <div class="setRow"><label for="mobileIn">Mobile controls</label><input id="mobileIn" type="checkbox"><span class="val">touch</span></div>
+  <div class="setRow"><label for="lagIn">Movement lag</label><input id="lagIn" type="checkbox" checked><span class="val">hitches</span></div>
+  <div class="setRow"><label for="filmIn">Film static</label><input id="filmIn" type="checkbox"><span class="val">old film</span></div>
+  <div class="setRow"><label for="editLayoutIn">Edit touch layout</label><input id="editLayoutIn" type="checkbox"><span class="val">drag + resize</span></div>
+  <div class="setRow"><label for="aiIn">AI PARTNER</label><input id="aiIn" type="checkbox"><span class="val">singleplayer</span></div>
+  <div class="setRow" id="aiProviderRow" style="display:none"><label for="aiProviderIn">AI provider</label><select id="aiProviderIn"><option value="auto">Auto</option><option value="groq" selected>Groq</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option><option value="anthropic">Anthropic</option></select><span class="val">api</span></div>
+  <div class="setRow" id="aiModelRow" style="display:none"><label for="aiModelIn">AI model</label><input id="aiModelIn" type="text" placeholder="openai/gpt-oss-120b" autocomplete="off"><span class="val">optional</span></div>
+  <div class="setRow" id="aiKeyRow" style="display:none"><label for="aiKeyIn">AI API key</label><input id="aiKeyIn" type="password" placeholder="not saved" autocomplete="off"><span class="val">memory only</span></div>
+  <div class="setRow"><label>Buddy</label><div class="buddy-choice-row"><button class="buddy-choice" data-buddy-type="critling" onclick="selectBuddyType('critling')">Critling</button><button class="buddy-choice" data-buddy-type="rush" onclick="selectBuddyType('rush')">Rush</button><button class="buddy-choice" data-buddy-type="trolios" onclick="selectBuddyType('trolios')">Trolios</button><button class="buddy-choice" data-buddy-type="restricted" onclick="selectBuddyType('restricted')">Restricted</button></div><span class="val">buddy</span></div>
+  <div class="setRow" id="critlingVariantRow"><label>Critling variant</label><div class="buddy-choice-row"><button class="buddy-choice" data-buddy-variant="default" onclick="selectCritlingVariant('default')">Default</button><button class="buddy-choice" data-buddy-variant="blind" onclick="selectCritlingVariant('blind')">Blind</button><button class="buddy-choice" data-buddy-variant="67" onclick="selectCritlingVariant('67')">6 7</button></div><span class="val">style</span></div>
+  <div class="setRow" id="rushVariantRow" style="display:none"><label>Rush variant</label><div class="buddy-choice-row"><button class="buddy-choice" data-rush-variant="rush" onclick="selectRushVariant('rush')">Rush</button><button class="buddy-choice" data-rush-variant="rash" onclick="selectRushVariant('rash')">Rash</button><button class="buddy-choice" data-rush-variant="crash" onclick="selectRushVariant('crash')">Crash</button></div><span class="val">style</span></div>
+  <div id="layoutTools">
+    <div>Mobile button layout — copy or paste positions and sizes</div>
+    <textarea id="layoutText" spellcheck="false"></textarea>
+    <div class="menuActions"><button onclick="copyTouchLayout()">COPY</button><button onclick="pasteTouchLayout()">PASTE</button><button onclick="resetTouchLayout()">RESET</button></div>
+  </div>
+  <div id="layoutGear" onclick="revealLayoutTools()" title="">⌘</div>
+  <div class="menuActions"><button onclick="saveSettings()">APPLY</button><button id="settingsBack" onclick="closeSettings()">BACK</button></div>
+</div></div>
+<div class="ov" id="howOv"><div class="card">
+  <h1>HOW TO PLAY</h1>
+  <div class="howText">Climb. There are no doors and nothing hunts you here — only the stairwell, one flight at a time, from <b>landing 1</b> up to <b>landing 100</b>. Every two flights make one landing, and the landing number is painted on the wall; climb the flight, turn around at the landing, and keep going. A spare battery sits on every landing for your flashlight.<br><br><b>WASD / Arrows</b> move &middot; <b>Shift</b> sprint &middot; <b>Ctrl</b> toggles crouch &middot; <b>Mouse</b> looks &middot; <b>Left click</b> toggles the flashlight &middot; <b>E</b> picks up a battery &middot; <b>Esc</b> opens the menu.<br><br>Reach landing <b>100</b> and take the last flight to finish <b>The Stairs</b>.</div>
+  <div class="menuActions"><button onclick="closeHow()">BACK</button></div>
+</div></div>
+<div class="addonPanel" id="addonOv">
+  <div class="addonHead" id="addonHead"><b>ADDONS</b><span onclick="closeAddons()" title="Close">✕</span></div>
+  <div class="addonBody">
+    <div class="addonHelp">Installed presets from the <b>addon</b> folder. Drag the header to move this panel — the game stays visible behind it.</div>
+    <div id="addonList"></div>
+    <div id="addonReplay" class="addonPane" style="display:none">
+      <div class="addonPaneTitle"><b>Replay addon</b><span class="presetTag">PRESET</span></div>
+      <div class="addonHelp">Record gameplay, then play it back like a video. Scrub, pause, loop a section, or fly the free cam around the scene.</div>
+      <div class="menuActions">
+        <button id="recBtn" onclick="toggleRecording()">Rec: OFF</button><button onclick="startReplay()">Play recording</button><button id="saveReplayBtn" onclick="saveReplayFile()">Save .replays</button>
+        <button id="recCamBtn" onclick="toggleReplayCam()">Replay cam: FREE</button><button onclick="stopReplay()">Stop replay</button>
+      </div>
+      <div id="replayControls" class="replayControls">
+        <button id="replayPlayBtn" onclick="toggleReplayPause()">❚❚ Pause</button><button onclick="seekReplay(replayStart())" title="Go to start">⏮</button><button onclick="seekReplay(replayEnd())" title="Go to end">⏭</button>
+        <button id="replayLoopBtn" onclick="toggleReplayLoop()">Loop: OFF</button><button onclick="setReplayIn()" title="Set loop start">A</button><button onclick="setReplayOut()" title="Set loop end">B</button>
+        <input id="replaySeek" type="range" min="0" max="1000" value="0" step="1" oninput="seekReplayPct(this.value)">
+        <span id="replayTime" class="replayTime">0.00 / 0.00s</span>
+      </div>
+      <div id="replayStatus" class="addonHelp">No recording yet — press REC during gameplay.</div>
+      <div class="menuActions"><button onclick="showAddonPresets()">← PRESETS</button></div>
+    </div>
+    <div class="menuActions"><button id="addonCloseBtn" onclick="closeAddons()">CLOSE</button></div>
+  </div>
+</div>
+<div id="intro"><div id="introMain">HELL RISES</div><div id="introSub"></div><div id="introFlash"></div><div id="introSkip"></div></div>
+
+<div class="ov" id="elevatorOv"><div class="card elevCard">
+  <div class="elevShaft"><div class="elevDoor left"></div><div class="elevDoor right"></div><div class="elevNotes">♪ ♫ ♪</div></div>
+  <h1>ELEVATOR</h1>
+  <p>Jam playing. The doors stay open until everyone in this world is ready.</p>
+  <div id="elevSlots"></div>
+  <div id="elevTimer" class="elevTimer">Waiting… 0s</div>
+  <div class="menuActions">
+    <button id="elevReadyBtn" onclick="toggleElevatorReady()">READY</button>
+    <button id="elevVoteBtn" onclick="voteElevatorStart()" style="display:none">VOTE START</button>
+    <button onclick="leaveElevator()">LEAVE</button>
+  </div>
+</div></div>
+
+<div id="socialBar"><b>LOBBY</b> — the No Escape entities are dancing beside the three glowing circles. Walk right through the arch into a circle to join a world. <span id="circleStatus">Circles: 0/4  0/4  0/4</span> <button id="circleVoteBtn" onclick="voteCircleStart()" style="display:none">VOTE START</button> <button onclick="leaveSocialLobby()">TITLE</button></div>
+<div id="circleCount">5</div>
+
+<div class="ov" id="endOv"><div class="card">
+  <h1>THE END</h1>
+  <p id="endText">You fell in the stairwell. The climb starts again.</p>
+  <div class="menuActions"><button id="endContinueBtn" class="primary" onclick="seriesContinue()">CONTINUE</button><button onclick="playAgain()">PLAY AGAIN</button><button onclick="seriesQuitToMenu()">QUIT TO MENU</button></div>
+</div></div>
+
+<div class="ov" id="libLockOv"><div class="card">
+  <h1>SHAPE LOCK</h1>
+  <p id="libLockInfo">Enter the three shape numbers in the order from the note.</p>
+  <div id="libCodeShow">_ _ _</div>
+  <div id="libLockMsg"></div>
+  <div class="menuActions"><button onclick="submitLibraryCode()">TRY CODE</button><button onclick="closeLibraryLock()">BACK</button></div>
+</div></div>
+
+<div class="ov" id="u150LockOv"><div class="card">
+  <h1>THE NOTE CODE</h1>
+  <p id="u150LockInfo">Enter the three digits from the note.</p>
+  <div id="u150CodeShow">_ _ _</div>
+  <div id="u150LockMsg"></div>
+  <div class="menuActions"><button onclick="u150SubmitDoorCode()">TRY CODE</button><button onclick="u150CloseDoorLock()">BACK</button></div>
+</div></div>
+
+<div id="addonBtn" onclick="toggleAddons()" title="Replay addon (O)">▶ REPLAY</div>
+<script src="js/vendor/three.min.js?v=127"></script>
+<script src="js/vendor/GLTFLoader.js?v=127"></script>
+<script src="js/vendor/mqtt.min.js?v=127"></script>
+<script src="addon/replay-addon.js?v=127"></script>
+<script src="js/01-core.js?v=stairs2"></script>
+<script src="js/02-renderer.js?v=stairs-steel3"></script>
+<script src="js/03-flashlight-avatar.js?v=stairs-switchback1"></script>
+<script src="js/04-chat-ai-api.js?v=127"></script>
+<script src="js/05-multiplayer.js?v=127"></script>
+<script src="js/06-ai-partner.js?v=underescape-pick1"></script>
+<script src="js/07-roomgen.js?v=stairs-switchback6"></script>
+<script src="js/08-cratling-views.js?v=127"></script>
+<script src="js/09-ui-sessions.js?v=stairs2"></script>
+<script src="js/10-touch-layout.js?v=127"></script>
+<script src="js/11-input-world-state.js?v=stairs3"></script>
+<script src="js/12-death.js?v=underescape-cave2"></script>
+<script src="js/13-interaction.js?v=underescape-pick1"></script>
+<script src="js/14-cratlings.js?v=under150-crouch1"></script>
+<script src="js/15-effects-intro.js?v=127"></script>
+<script src="js/16-draw3d.js?v=stairs-switchback2"></script>
+<script src="js/17-replay.js?v=underescape-pick1"></script>
+<script src="js/18-watch-loop.js?v=127"></script>
+<script src="js/19-your-mods.js?v=127"></script>
+<script src="js/20-addons.js?v=127"></script>
+<script src="js/21-banish.js?v=131"></script>
+<script src="js/22-elevator-ending.js?v=jurassic2"></script>
+<script src="js/23-key-help.js?v=127"></script>
+<script src="js/24-fuse-lock.js?v=139"></script>
+<script src="js/25-room100-code.js?v=132"></script>
+<script src="js/26-r3str1ct3d.js?v=142"></script>
+<script src="js/28-achievements.js?v=12"></script>
+<script src="js/29-secret-rooms.js?v=7"></script>
+<script src="js/27-buddy.js?v=43"></script>
+<script src="js/30-under-150.js?v=stairs2"></script>
+<script src="js/35-stairs.js?v=stairs-switchback3"></script>
+<script src="js/31-game-music.js?v=stairs9"></script>
+<script src="js/32-light-break.js?v=6"></script>
+<script>
+/* If a game script was missed on a slow first load, reload the multiplayer module once. */
+if(typeof startMultiplayer!=="function"){
+  var __mp=document.createElement("script");
+  __mp.src="js/05-multiplayer.js?retry="+Date.now();
+  document.body.appendChild(__mp);
+}
+</script>
+</body>
+</html>
