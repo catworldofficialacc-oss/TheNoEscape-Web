@@ -1,28 +1,161 @@
-/* The Jurassic Escape — Crossing 50 finale.
- * Reaching crossing 50 tears reality: the player glitches out of the jungle and
+/* The Jurassic Escape — final-crossing finale.
+ * Reaching crossing 25 tears reality: the player glitches out of the jungle and
  * into a two-room complex that looks like The Stairs (switchback landings,
  * railings, a sealed stair door on the catwalk) — except there are no stairs.
  * Darklight manifests and locks the player, laughing that there is no escape.
  * Brightlight shoves him and the two gas beings argue ("Dont you know, IM
  * TOURTURING THIS BEING I CREATED" / "Why?!" / "Because its fun").
- * The player mashes free of the locks, runs through the side-wall white door
- * before Darklight's countdown runs out, and ends up in an all-white room
- * with nothing in it but the player. Panic (move a lot) or 30 seconds ends it.
- * Uses assets/sounds/run.wav for the 10-second escape run and
+ * The player mashes free of the locks. Darklight starts chasing, Brightlight
+ * blasts open the blocked path, and the player runs through twenty Stairs-style
+ * hallways to a staircase, climbs into a big final room where 20 bombs appear,
+ * throws all 20 at Darklight at once so he dissipates, goes downstairs and
+ * enters the white door. In the all-white room Darklight reappears with his
+ * final line — there is no escape.
+ * Uses assets/sounds/run.wav for the escape chase and
  * assets/sounds/ending.wav looping forever in the white room.
  * Loaded after 36-jurassic.js. */
 (function(){
   'use strict';
 
-  const CROSSINGS = 50, ROOM_SIZE = 50, ROOM_H = 10, ROOM_SC = .82;
+  const CROSSINGS = 25, ROOM_SIZE = 50, ROOM_H = 10, ROOM_SC = .82;
   const G = { glitch:2.4, arrive:3.0 };
   const DIA = { lock:3.45, push:6.1, pushHit:6.4 };
-  const RUN_TIME = 10.0;
+  const RUN_TIME = 160.0;
   const WHITE_CALM = 30.0, PANIC_DIST = 22, PANIC_TURN = 18;
+  const WHITE_RETURN_DELAY = 1.15, WHITE_RETURN_HOLD = 4.4;
+  const WHITE_RETURN_LINE = 'remember what i said there is no escape HAHAHHAHAHAHAHHAAAAAA.';
   const SPAWN = { x:25, z:17.5, yaw:-Math.PI/2 };
   const DK_HOME = { x:25, z:8.2 }, DK_PUSHED = { x:20.6, z:8.5 };
   const BR_HOME = { x:29.6, z:9.9 }, BR_ENTRY = { x:39.5, z:13.8 };
-  const DOOR_AT = { x:2.8, z:37.0 };
+  const HALL_COUNT = 20, HALL_LEN = 25, HALL_W = 5, HALL_H = 6.2, HALL_Z = 37.5;
+  const HALL_DIRS = ['W','W','N','W','W','S','W','W','N','W','W','S','W','W','N','W','W','S','W','W'];
+  const HALL_VEC = { W:{x:-1,z:0}, E:{x:1,z:0}, N:{x:0,z:-1}, S:{x:0,z:1} };
+  const HALL_PTS = [{ x:0, z:HALL_Z }];
+  const HALL_SEGS = [];
+  for(let hi = 0; hi < HALL_COUNT; hi++){
+    const d = HALL_VEC[HALL_DIRS[hi]], a = HALL_PTS[hi];
+    const b = { x: a.x + d.x * HALL_LEN, z: a.z + d.z * HALL_LEN };
+    HALL_PTS.push(b);
+    HALL_SEGS.push({ i:hi, ax:a.x, az:a.z, bx:b.x, bz:b.z, dx:d.x, dz:d.z, dir:HALL_DIRS[hi] });
+  }
+  const HALL_END = HALL_PTS[HALL_COUNT];
+  const HALL_END_X = HALL_END.x, HALL_END_Z = HALL_END.z;
+  const PATH_LEN = HALL_COUNT * HALL_LEN;
+  const STUB_LEN = 18;
+  const FAKE_DOOR_DIST = 4.6, TRAP_TIME = 4.9;
+  // Every 4-way junction gets sealed on all four hallway mouths for 2 seconds
+  // by Darklight; Brightlight then shatters the PATH BLOCKED walls.
+  const JUNCTION_BLOCK_TIME = 2.0, JUNCTION_BLOCK_R = 2.05;
+  const JUNCTION_BLOCK = [];
+  for(let j = 1; j < HALL_COUNT; j++) JUNCTION_BLOCK.push({ joint: j, used: false, active: false, broke: false, t: 0, breakT: 0, group: null, walls: [] });
+  // Every junction is a 4-way intersection. The wrong directions are full
+  // false hallways ending at fake white doors; walk into a fake door and a red
+  // cage traps the player in that hallway for Darklight to torture (bad ending).
+  //  - turns: the straight-ahead "main" direction is fake, and the unused
+  //    side direction is fake too, so only one side turn is the real route
+  //  - straights: both side branches are fake, so keep going straight
+  const HALL_STUBS = [];
+  (function(){
+    const OPP = { W:'E', E:'W', N:'S', S:'N' };
+    for(let j = 1; j < HALL_COUNT; j++){
+      const p = HALL_PTS[j], din = HALL_DIRS[j - 1], dout = HALL_DIRS[j];
+      let dirs;
+      if(din === dout){
+        const sideA = (din === 'W' || din === 'E') ? 'N' : 'W';
+        dirs = [sideA, OPP[sideA]];
+      }else{
+        dirs = [din, OPP[dout]];
+      }
+      for(const dir of dirs){
+        const dv = HALL_VEC[dir];
+        HALL_STUBS.push({ joint:j, x:p.x, z:p.z, dir, dx:dv.x, dz:dv.z });
+      }
+    }
+  })();
+  // Interior rectangles for the corridor union. Main hallway rects are extended
+  // 2.5 units into each interior joint so L-corners fill out as clean 5x5 rooms.
+  const HALL_RECTS = [];
+  const HALL_STUB_RECTS = [];
+  function rectOfSegment(seg, extStart, extEnd){
+    const x1 = seg.ax - seg.dx * extStart, z1 = seg.az - seg.dz * extStart;
+    const x2 = seg.bx + seg.dx * extEnd, z2 = seg.bz + seg.dz * extEnd;
+    const hw = HALL_W / 2;
+    if(seg.dx !== 0) return { x0: Math.min(x1, x2), x1: Math.max(x1, x2), z0: seg.az - hw, z1: seg.az + hw };
+    return { x0: seg.ax - hw, x1: seg.ax + hw, z0: Math.min(z1, z2), z1: Math.max(z1, z2) };
+  }
+  for(let hi = 0; hi < HALL_COUNT; hi++){
+    HALL_RECTS.push(rectOfSegment(HALL_SEGS[hi], hi > 0 ? HALL_W / 2 : 0, hi < HALL_COUNT - 1 ? HALL_W / 2 : 0));
+  }
+  for(const st of HALL_STUBS){
+    const fx = st.x + st.dx * (HALL_W / 2), fz = st.z + st.dz * (HALL_W / 2);
+    const ex = fx + st.dx * STUB_LEN, ez = fz + st.dz * STUB_LEN;
+    const hw = HALL_W / 2;
+    st.face = { x: fx, z: fz };
+    st.end = { x: ex, z: ez };
+    // start 1 unit back inside the junction so the padded walkable union has
+    // no seam between the junction and the false hallway mouth
+    const rx0 = fx - st.dx * 1.0, rz0 = fz - st.dz * 1.0;
+    st.rect = st.dx !== 0
+      ? { x0: Math.min(rx0, ex), x1: Math.max(rx0, ex), z0: st.z - hw, z1: st.z + hw }
+      : { x0: st.x - hw, x1: st.x + hw, z0: Math.min(rz0, ez), z1: Math.max(rz0, ez) };
+    HALL_STUB_RECTS.push(st.rect);
+  }
+  const HALL_DOOR_RECT = { x0: -1, x1: 1.6, z0: HALL_Z - HALL_W / 2, z1: HALL_Z + HALL_W / 2 };
+  // wall-mounted bomb pickups, one per selected hallway
+  const BOMB_SPOTS = [
+    { seg:0, t:8.0, side:1 },
+    { seg:2, t:7.5, side:-1 },
+    { seg:4, t:7.5, side:1 },
+    { seg:6, t:7.5, side:-1 },
+    { seg:8, t:7.5, side:1 },
+    { seg:10, t:7.5, side:-1 },
+    { seg:12, t:7.5, side:1 },
+    { seg:14, t:7.5, side:-1 },
+    { seg:16, t:7.5, side:1 },
+    { seg:18, t:7.5, side:-1 }
+  ];
+  // Ending staircase / big room / white-door landing live in their own
+  // detached space so the 20-hallway grid stays compact and conflict-free.
+  const ARENA_OX = -420, ARENA_OZ = 0;
+  const ARENA_FLOOR_Y = 4.0;
+  const ARENA_BOMB_COUNT = 20;
+  const ARENA_DARK_Z = 8;
+  function pathPointAt(s){
+    s = Math.max(0, Math.min(PATH_LEN, s));
+    let i = Math.min(HALL_COUNT - 1, Math.floor(s / HALL_LEN));
+    let t = s - i * HALL_LEN;
+    if(s >= PATH_LEN){ i = HALL_COUNT - 1; t = HALL_LEN; }
+    const g = HALL_SEGS[i];
+    return { x: g.ax + g.dx * t, z: g.az + g.dz * t, seg: i, dx: g.dx, dz: g.dz, dir: g.dir };
+  }
+  function pathOf(x, z){
+    let best = { s: 0, d2: Infinity, x: 0, z: HALL_Z, seg: 0, dx: -1, dz: 0 };
+    for(let i = 0; i < HALL_COUNT; i++){
+      const g = HALL_SEGS[i];
+      const t = Math.max(0, Math.min(HALL_LEN, (x - g.ax) * g.dx + (z - g.az) * g.dz));
+      const px = g.ax + g.dx * t, pz = g.az + g.dz * t;
+      const d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+      if(d2 < best.d2 - 1e-6) best = { s: i * HALL_LEN + t, d2: d2, x: px, z: pz, seg: i, dx: g.dx, dz: g.dz };
+    }
+    return best;
+  }
+  function inShrunkRect(r, x, z, pad){
+    return x >= r.x0 + pad && x <= r.x1 - pad && z >= r.z0 + pad && z <= r.z1 - pad;
+  }
+  function inHallWalkable(x, z, pad){
+    for(const r of HALL_RECTS) if(inShrunkRect(r, x, z, pad)) return true;
+    for(const r of HALL_STUB_RECTS) if(inShrunkRect(r, x, z, pad)) return true;
+    return inShrunkRect(HALL_DOOR_RECT, x, z, pad);
+  }
+  const BARRIER_S = 4 * HALL_LEN + HALL_LEN / 2;
+  const BARRIER_PT = pathPointAt(BARRIER_S);
+  const BARRIER_X = BARRIER_PT.x, BARRIER_Z = BARRIER_PT.z;
+  const HALL_ACTOR_SC = .46;
+  // Darklight is faster than the player's 5.2 sprint: bombs are the only way
+  // to slow him down enough to survive the twenty hallways.
+  const CHASE_BASE = 6.2, CHASE_RAMP = .035, CHASE_MAX = 7.2;
+  const BOMB_TAKE_DIST = 3.0, BOMB_SPEED = 16.5, BOMB_COOLDOWN = .38, BOMB_SLOW = 3.4, BOMB_KNOCKBACK = 4.5;
+  const DOOR_AT = { x: HALL_END_X, z: HALL_END_Z };
   const DLG = [
     { t:0.00, who:'DARKLIGHT', line:'Did you really think that you could escape this place, there is no escape', tone:'dark', dur:3.2 },
     { t:3.30, who:'DARKLIGHT', line:'HAHAHAHAHAHAHAHAHAA.', tone:'dark', dur:2.7 },
@@ -35,7 +168,7 @@
 
   let stage = 'idle', T = 0, totalT = 0, roomT = 0, dlgT = 0, runT = 0, caughtT = 0, whiteT = 0;
   let darkCrossTried = false, darkCrossT = 0;
-  let A = {x:50, z:93, yaw:-Math.PI/2}, F = {x:0, z:-1}, R = {x:1, z:0};
+  let A = {x:25, z:43, yaw:-Math.PI/2}, F = {x:0, z:-1}, R = {x:1, z:0};
   let cues = new Set();
   let lockHeld = false, lockProgress = 0, lockBroken = false, entryLocked = false, whiteOpen = false, whiteOpenK = 0;
   let whiteActive = false, cardReason = 'calm';
@@ -47,6 +180,25 @@
   let sceneRefs = null;
   let entryDoor = null, entrySeal = null;
   let whiteRoom = null, whiteBlob = null;
+  // chase-through-the-hallways state
+  let barrierGroup = null, barrierLight = null, barrierPieces = [], barrierSealMeshes = [];
+  let barrierActive = true, barrierStarted = false, barrierBroken = false, barrierEventT = 0, barrierBurstT = 0;
+  let chaseX = DK_PUSHED.x, chaseZ = DK_PUSHED.z, chaseSpeed = 0;
+  let chaseMode = 'room', chaseS = 0, playerS = 0;
+  let bombStunT = 0, bombSlowT = 0, bombHits = 0, chaseGraceT = 0;
+  let hallReached = 0, hallIndex = 0;
+  // wall-mounted bombs + thrown bomb projectiles
+  let bombFxGroup = null, bombPickups = [], bombShots = [], bombsHeld = 0, bombThrowCd = 0, nearBomb = null;
+  let bombHudEl = null;
+  // fake-white-door trap: red cage + Darklight torture -> bad ending
+  let trapStub = null, trapT = 0, trapFxT = 0, trapCage = null, trapBeams = [], trapCageMats = [], trapDoor = null;
+  // ending staircase + big room + 20-bomb throw sequence
+  let arenaPhase = 'climb', arenaT = 0, arenaNearBomb = false, arenaBombShowT = 0;
+  let arenaBombsTaken = false, arenaThrown = 0, arenaHits = 0, arenaDarklightGone = false;
+  let arenaDissipateT = 0, arenaDoorOpenK = 0;
+  let arenaBombPickups = [], arenaShots = [], arenaWhiteDoor = null;
+  // Darklight's return in the all-white room
+  let whiteDarkShown = false;
 
   /* ------------------------------------------------------------- DOM */
   let fxEl = null, glitchEl = null, lockEl = null, flashEl = null, tintEl = null, deadEl = null;
@@ -64,7 +216,8 @@
       '<div id="jeLock"></div>' +
       '<div class="jeBar jeBarTop"></div><div class="jeBar jeBarBot"></div>' +
       '<div id="jeCap"><div id="jeCapName"></div><div id="jeCapLine"></div></div>' +
-      '<div id="jePrompt"></div>';
+      '<div id="jePrompt"></div>' +
+      '<div id="jeBombs"></div>';
     document.body.appendChild(fxEl);
     glitchEl = document.getElementById('jeGlitch');
     tintEl = document.getElementById('jeTint');
@@ -74,13 +227,14 @@
     capNameEl = document.getElementById('jeCapName');
     capLineEl = document.getElementById('jeCapLine');
     promptEl = document.getElementById('jePrompt');
+    bombHudEl = document.getElementById('jeBombs');
     // Darklight caught the player: retry the escape run or quit to the menu.
     deadEl = document.createElement('div');
     deadEl.id = 'jeDead';
     deadEl.innerHTML =
       '<div class="jdCard">' +
         '<div class="jdTitle">DARKLIGHT CAUGHT YOU</div>' +
-        '<div class="jdText">You didn\'t reach the white door in time.</div>' +
+        '<div class="jdText">Darklight caught you before you reached the white door.</div>' +
         '<div class="jdActions"><button id="jeRetryBtn" type="button">TRY AGAIN</button><button id="jeQuitBtn" type="button">QUIT TO MENU</button></div>' +
       '</div>';
     document.body.appendChild(deadEl);
@@ -122,7 +276,7 @@
     let gOp = 0;
     if(stage === 'glitch') gOp = 0.55 + 0.35 * Math.abs(Math.sin(T * 11));
     else if(stage === 'arrive') gOp = Math.max(0, 0.5 - T * 0.55) * (0.5 + 0.5 * Math.abs(Math.sin(T * 17)));
-    else if(stage === 'showdown' || stage === 'run' || stage === 'caught'){
+    else if(stage === 'showdown' || stage === 'run' || stage === 'caught' || stage === 'trap'){
       gOp = Math.max(0, 0.06 + 0.1 * Math.sin(T * 30)) * (shakeVal > 0.45 ? 1 : 0.15);
     }
     if(glitchEl) glitchEl.style.opacity = gOp.toFixed(3);
@@ -137,6 +291,15 @@
     }
     const showCap = capT > 0 && (capNameEl.textContent || capLineEl.textContent);
     if(capEl) capEl.classList.toggle('show', !!showCap);
+    if(bombHudEl){
+      const showBombs = ((stage === 'run' || stage === 'showdown') && bombsHeld > 0) || (stage === 'arena' && bombsHeld > 0);
+      bombHudEl.style.display = showBombs ? 'block' : 'none';
+      if(showBombs){
+        bombHudEl.textContent = stage === 'arena'
+          ? 'BOMBS \u00d720 \u00b7 E / LEFT CLICK \u2014 THROW ALL AT ONCE'
+          : 'BOMBS \u00d7' + bombsHeld + ' \u00b7 LEFT CLICK \u2014 THROW AT DARKLIGHT';
+      }
+    }
   }
 
   /* -------------------------------------------------- small 3D helpers */
@@ -272,6 +435,9 @@
   const fxRoom = new THREE.Group();
   fxRoom.visible = false;
   scene.add(fxRoom);
+  const arenaRoom = new THREE.Group();
+  arenaRoom.visible = false;
+  scene.add(arenaRoom);
 
   /* ---------------------------------------------------------- giant actors */
   /* Darklight (red) and Brightlight (green) are not humanoid angels/devils:
@@ -709,7 +875,54 @@
     brightRoot = buildGiant('bright');
     buildDoor();
     buildLock();
+    buildTrapCage();
     buildPools();
+  }
+
+  /* Red energy cage that snaps shut around the player in a false hallway. */
+  function buildTrapCage(){
+    if(trapCage) return;
+    trapCage = new THREE.Group();
+    trapCage.visible = false;
+    scene.add(trapCage);
+    const hot = new THREE.MeshBasicMaterial({color: 0xff2a1a, fog: false});
+    const core = new THREE.MeshBasicMaterial({color: 0xff6a42, transparent: true, opacity: .92, fog: false});
+    const ringMat = new THREE.MeshBasicMaterial({color: 0xff3524, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide});
+    trapCageMats = [hot, core, ringMat];
+    const W = 3.3, L = 3.45, H = HALL_H;
+    // frame rings at floor, mid height and ceiling
+    for(const y of [.12, H - .22]){
+      for(const z of [-L / 2, L / 2]) bx(trapCage, hot, 0, y, z, W, .16, .16);
+      for(const x of [-W / 2, W / 2]) bx(trapCage, hot, x, y, 0, .16, .16, L);
+    }
+    // vertical bars on all four sides (close enough to fill the first-person view)
+    for(let i = 0; i <= 8; i++){
+      const x = -W / 2 + W * i / 8;
+      for(const z of [-L / 2, L / 2]) bx(trapCage, i % 2 ? core : hot, x, H / 2, z, .11, H, .11);
+    }
+    for(let i = 0; i <= 9; i++){
+      const z = -L / 2 + L * i / 9;
+      for(const x of [-W / 2, W / 2]) bx(trapCage, i % 2 ? core : hot, x, H / 2, z, .11, H, .11);
+    }
+    // horizontal bands
+    for(const y of [1.15, 2.55, 3.95]){
+      for(const z of [-L / 2, L / 2]) bx(trapCage, core, 0, y, z, W, .07, .07);
+      for(const x of [-W / 2, W / 2]) bx(trapCage, core, x, y, 0, .07, .07, L);
+    }
+    // burning red seal on the floor around the trapped player
+    const r1 = new THREE.Mesh(new THREE.RingGeometry(.95, 1.1, 36), ringMat);
+    r1.rotation.x = -Math.PI / 2; r1.position.y = .06; trapCage.add(r1);
+    const r2 = new THREE.Mesh(new THREE.RingGeometry(1.34, 1.42, 36), ringMat);
+    r2.rotation.x = -Math.PI / 2; r2.position.y = .075; trapCage.add(r2);
+    trapCage.userData = {rings: [r1, r2]};
+    // red torture bolts from Darklight's hands into the player
+    for(let i = 0; i < 4; i++){
+      const bm = new THREE.MeshBasicMaterial({color: i % 2 ? 0xff8a5a : 0xff3a26, transparent: true, opacity: .88, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
+      const b = new THREE.Mesh(unitCyl, bm);
+      b.visible = false;
+      scene.add(b);
+      trapBeams.push(b);
+    }
   }
 
   /* ------------------------------------------------------- final room */
@@ -784,7 +997,10 @@
       lampOff: new THREE.MeshBasicMaterial({color: 0x4c4636, fog: false}),
       red: new THREE.MeshBasicMaterial({color: 0xff3524, fog: false}),
       white: new THREE.MeshBasicMaterial({color: 0xe9f0ff, fog: false}),
-      whiteSoft: new THREE.MeshBasicMaterial({color: 0xb4c6e6, fog: false})
+      whiteSoft: new THREE.MeshBasicMaterial({color: 0xb4c6e6, fog: false}),
+      bombRed: new THREE.MeshLambertMaterial({color: 0xc22a1e, emissive: 0x3a0804}),
+      bombYellow: new THREE.MeshBasicMaterial({color: 0xffd24a, fog: false}),
+      bombDark: new THREE.MeshLambertMaterial({color: 0x241b16})
     };
 
     // floor + ceiling shell (50 x 50 footprint, tall stairwell walls)
@@ -797,7 +1013,8 @@
       const c = 2.5 + i * 5;
       bx(P, M.concrete, c, wallY, -.6, 5, ROOM_H, 1.2);
       bx(P, M.concrete, c, wallY, ROOM_SIZE + .6, 5, ROOM_H, 1.2);
-      bx(P, M.concrete, -.6, wallY, c, 1.2, ROOM_H, 5);
+      // leave a doorway in the west wall where the hallway run begins
+      if(Math.abs(c - HALL_Z) > 1) bx(P, M.concrete, -.6, wallY, c, 1.2, ROOM_H, 5);
       bx(P, M.concrete, ROOM_SIZE + .6, wallY, c, 1.2, ROOM_H, 5);
     }
     // steel ribs at panel joints + horizontal stringcourses
@@ -809,7 +1026,10 @@
     for(const y of [.32, 3.02, 6.6]){
       const hh = y < .5 ? .46 : .2;
       for(const z of [.09, ROOM_SIZE - .09]) bx(P, M.concreteLight, 25, y, z, ROOM_SIZE - .5, hh, .14);
-      for(const x of [.09, ROOM_SIZE - .09]) bx(P, M.concreteLight, x, y, 25, .14, hh, ROOM_SIZE - .5);
+      // east wall is continuous; the west wall's stringcourses stop at the hallway doorway
+      bx(P, M.concreteLight, ROOM_SIZE - .09, y, 25, .14, hh, ROOM_SIZE - .5);
+      bx(P, M.concreteLight, .09, y, 17.575, .14, hh, 34.65);
+      bx(P, M.concreteLight, .09, y, 44.925, .14, hh, 9.65);
     }
     // ceiling beams
     for(const z of [5, 15, 25, 35, 45]) bx(P, M.concreteDark, 25, ROOM_H - .28, z, ROOM_SIZE - .4, .5, .46);
@@ -988,8 +1208,30 @@
       bx(g, M.steelLight, 0, .045, .44, w + .7, .05, .3);
       return g;
     }
-    // the white door is on a SIDE wall of the second room — not where it was in the jungle
-    makeDoor(.02, 37.0, Math.PI / 2, 2.9, 4.2, 'white');
+    // At the far end of the twenty hallways, a stairwell climbs up to the
+    // ending room. The white door waits below that room now.
+    {
+      const sg = new THREE.Group();
+      sg.position.set(HALL_END_X - .02, 0, HALL_END_Z);
+      sg.rotation.y = Math.PI / 2;
+      P.add(sg);
+      const w = 3.0, h = 4.5;
+      bx(sg, M.white, -(w / 2 + .14), h / 2 + .06, .1, .3, h + .12, .36);
+      bx(sg, M.white, (w / 2 + .14), h / 2 + .06, .1, .3, h + .12, .36);
+      bx(sg, M.white, 0, h + .17, .1, w + .6, .32, .4);
+      bx(sg, M.dark, 0, h / 2 + .02, .05, w, h, .12);
+      for(let i = 0; i < 6; i++){
+        bx(sg, M.concreteLight, 0, .48 + i * .58, .18, 2.5 - i * .18, .2, .42);
+        bx(sg, M.whiteSoft, 0, .58 + i * .58, .41, 2.3 - i * .18, .035, .05);
+      }
+      const portal = new THREE.Mesh(new THREE.PlaneGeometry(w - .35, h - .35), new THREE.MeshBasicMaterial({
+        map: portalTex, transparent: true, opacity: .26, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide
+      }));
+      portal.position.set(0, h / 2 + .02, .16);
+      sg.add(portal);
+      glowSpriteIn(sg, 0xdfeaff, 8.5, .24, 0, h * .52, .1);
+      addSign(sg, 'STAIRS\nUP', 'plateWhite', 0, 5.28, .12, 2.9, 1.0, 0);
+    }
     makeDoor(25, ROOM_SIZE - .02, Math.PI, 3.6, 4.3, 'exit');
     makeDoor(.02, 29.0, Math.PI / 2, 2.0, 3.2, 'fire');
     makeDoor(ROOM_SIZE - .02, 37.0, -Math.PI / 2, 2.0, 3.2, 'fire');
@@ -1037,8 +1279,393 @@
     cyl(P, M.pipe, 14, ROOM_H - .55, 11, .1, 26, 0, 0, Math.PI / 2);
     cyl(P, M.pipeRed, 36, ROOM_H - .55, 11, .08, 26, 0, 0, Math.PI / 2);
     cyl(P, M.pipe, 25, ROOM_H - .55, 34, .1, 34, 0, 0, Math.PI / 2);
+
+    /* ---------------- twenty twisty hallways from the west doorway to the stairs ---------------- */
+    // The doorway is cut into the west wall at HALL_Z. Each 4-way junction has
+    // one real route and the other branches are false hallways ending at fake
+    // white doors, so the player has to pick the real hallway.
+    bx(P, M.concrete, -.6, (HALL_H + ROOM_H) / 2, HALL_Z, 1.2, ROOM_H - HALL_H, HALL_W);
+    for(const dz of [-HALL_W / 2, HALL_W / 2]){
+      bx(P, M.steel, .1, HALL_H / 2, HALL_Z + dz, .3, HALL_H, .3);
+      bx(P, M.hazard, .16, .38, HALL_Z + dz, .4, .76, .4);
+    }
+    bx(P, M.steel, .1, HALL_H + .1, HALL_Z, .34, .26, HALL_W + .4);
+    bx(P, M.hazard, .16, HALL_H - .14, HALL_Z, .12, .26, HALL_W - .2);
+    addSign(P, 'WHITE DOOR\n20 HALLWAYS', 'stencil', .02, 5.15, HALL_Z, 4.3, 1.35, Math.PI / 2);
+
+    // Corridor shell from the union of real hallway + false-hallway rectangles.
+    const CELL = .5;
+    const allRects = HALL_RECTS.concat(HALL_STUB_RECTS);
+    let hx0 = Infinity, hx1 = -Infinity, hz0 = Infinity, hz1 = -Infinity;
+    for(const r of allRects){
+      if(r.x0 < hx0) hx0 = r.x0;
+      if(r.x1 > hx1) hx1 = r.x1;
+      if(r.z0 < hz0) hz0 = r.z0;
+      if(r.z1 > hz1) hz1 = r.z1;
+    }
+    const nx = Math.round((hx1 - hx0) / CELL), nz = Math.round((hz1 - hz0) / CELL);
+    const occ = new Uint8Array(nx * nz);
+    for(const r of allRects){
+      const ix0 = Math.round((r.x0 - hx0) / CELL), ix1 = Math.round((r.x1 - hx0) / CELL);
+      const iz0 = Math.round((r.z0 - hz0) / CELL), iz1 = Math.round((r.z1 - hz0) / CELL);
+      for(let iz = iz0; iz < iz1; iz++) for(let ix = ix0; ix < ix1; ix++) occ[iz * nx + ix] = 1;
+    }
+    // Partition the occupied cells into non-overlapping rectangles for the floor and ceiling slabs.
+    const parts = [];
+    let activeRuns = new Map();
+    for(let iz = 0; iz <= nz; iz++){
+      const nextRuns = new Map();
+      if(iz < nz){
+        let ix = 0;
+        while(ix < nx){
+          if(!occ[iz * nx + ix]){ ix++; continue; }
+          const a = ix;
+          while(ix < nx && occ[iz * nx + ix]) ix++;
+          const key = a + ':' + ix;
+          const prev = activeRuns.get(key);
+          nextRuns.set(key, prev || { ix0: a, ix1: ix, iz0: iz, iz1: iz + 1 });
+        }
+      }
+      for(const [key, r] of activeRuns){
+        if(!nextRuns.has(key)){ r.iz1 = iz; parts.push(r); }
+      }
+      activeRuns = nextRuns;
+    }
+    function emitSlab(r, mat, y, h){
+      const x0 = hx0 + r.ix0 * CELL, x1 = hx0 + r.ix1 * CELL;
+      const z0 = hz0 + r.iz0 * CELL, z1 = hz0 + r.iz1 * CELL;
+      const w = x1 - x0, d = z1 - z0;
+      if(w >= d){
+        const n = Math.max(1, Math.ceil(w / 15)), cw = w / n;
+        for(let k = 0; k < n; k++) bx(P, mat, x0 + cw * (k + .5), y, (z0 + z1) / 2, cw, h, d);
+      }else{
+        const n = Math.max(1, Math.ceil(d / 15)), cd = d / n;
+        for(let k = 0; k < n; k++) bx(P, mat, (x0 + x1) / 2, y, z0 + cd * (k + .5), w, h, cd);
+      }
+    }
+    for(const r of parts){
+      emitSlab(r, M.floor, -.15, .3);
+      emitSlab(r, M.concreteDark, HALL_H + .25, .5);
+    }
+    // Extract boundary walls (with hazard skirting + stringcourse) from the occupied cells.
+    const edgeN = new Map(), edgeS = new Map(), edgeW = new Map(), edgeE = new Map();
+    const pushEdge = (map, key, val) => {
+      let a = map.get(key);
+      if(!a){ a = []; map.set(key, a); }
+      a.push(val);
+    };
+    for(let iz = 0; iz < nz; iz++){
+      for(let ix = 0; ix < nx; ix++){
+        if(!occ[iz * nx + ix]) continue;
+        if(iz === 0 || !occ[(iz - 1) * nx + ix]) pushEdge(edgeN, iz, ix);
+        if(iz === nz - 1 || !occ[(iz + 1) * nx + ix]) pushEdge(edgeS, iz + 1, ix);
+        if(ix === 0 || !occ[iz * nx + ix - 1]) pushEdge(edgeW, ix, iz);
+        if(ix === nx - 1 || !occ[iz * nx + ix + 1]){
+          const bxC = hx0 + (ix + 1) * CELL;
+          const czC = hz0 + (iz + .5) * CELL;
+          const doorway = Math.abs(bxC) < .01 && czC > HALL_Z - HALL_W / 2 - .01 && czC < HALL_Z + HALL_W / 2 + .01;
+          if(!doorway) pushEdge(edgeE, ix + 1, iz);
+        }
+      }
+    }
+    function emitWall(axis, boundary, s0, s1, outSign){
+      const len = s1 - s0;
+      const n = Math.max(1, Math.ceil(len / 15));
+      const cl = len / n;
+      for(let k = 0; k < n; k++){
+        const a = s0 + cl * k, b = a + cl, mid = (a + b) / 2;
+        if(axis === 'x'){
+          bx(P, M.concrete, mid, HALL_H / 2, boundary + outSign * .3, cl, HALL_H, .6);
+          bx(P, M.hazard, mid, .22, boundary - outSign * .025, cl, .34, .05);
+          bx(P, M.concreteLight, mid, 2.95, boundary - outSign * .05, cl, .16, .1);
+        }else{
+          bx(P, M.concrete, boundary + outSign * .3, HALL_H / 2, mid, .6, HALL_H, cl);
+          bx(P, M.hazard, boundary - outSign * .025, .22, mid, .05, .34, cl);
+          bx(P, M.concreteLight, boundary - outSign * .05, 2.95, mid, .1, .16, cl);
+        }
+      }
+    }
+    function mergeEdges(map, axis, outSign){
+      for(const [key, arr] of map){
+        arr.sort((a, b) => a - b);
+        const boundary = (axis === 'x' ? hz0 : hx0) + key * CELL;
+        const origin = axis === 'x' ? hx0 : hz0;
+        let st = arr[0], prev = arr[0];
+        for(let i = 1; i <= arr.length; i++){
+          const v = arr[i];
+          if(i < arr.length && v === prev + 1){ prev = v; continue; }
+          emitWall(axis, boundary, origin + st * CELL, origin + (prev + 1) * CELL, outSign);
+          st = v; prev = v;
+        }
+      }
+    }
+    mergeEdges(edgeN, 'x', -1);
+    mergeEdges(edgeS, 'x', +1);
+    mergeEdges(edgeW, 'z', -1);
+    mergeEdges(edgeE, 'z', +1);
+
+    // False hallways: the wrong branches at every 4-way junction are fully
+    // built hallways dressed like the real route, ending at fake white doors.
+    function makeFakeWhiteDoor(px, pz, ry){
+      const g = new THREE.Group();
+      g.position.set(px, 0, pz); g.rotation.y = ry;
+      P.add(g);
+      const w = 2.9, h = 4.2;
+      bx(g, M.white, -(w / 2 + .14), h / 2 + .06, .1, .3, h + .12, .36);
+      bx(g, M.white, (w / 2 + .14), h / 2 + .06, .1, .3, h + .12, .36);
+      bx(g, M.white, 0, h + .17, .1, w + .6, .32, .4);
+      bx(g, M.white, 0, h / 2 + .02, .06, w, h, .16);
+      bx(g, M.whiteSoft, 0, h / 2 + .02, .15, w - .5, h - .5, .06);
+      const portal = new THREE.Mesh(new THREE.PlaneGeometry(w - .42, h - .42), new THREE.MeshBasicMaterial({
+        map: portalTex, transparent: true, opacity: .26, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide
+      }));
+      portal.position.set(0, h / 2 + .02, .19);
+      g.add(portal);
+      const halo = glowSpriteIn(g, 0xcfe2ff, 6.2, .2, 0, h * .52, .1);
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 3.2), new THREE.MeshBasicMaterial({
+        color: 0xcfe2ff, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide
+      }));
+      gl.rotation.x = -Math.PI / 2; gl.position.set(0, .05, .8);
+      g.add(gl);
+      addSign(g, 'WHITE\nDOOR', 'plateWhite', 0, 5.15, .12, 2.9, .95, 0);
+      // red seal revealed over the fake door when the trap springs
+      const plate = new THREE.Group();
+      plate.visible = false;
+      g.add(plate);
+      const sealDark = new THREE.MeshBasicMaterial({color: 0x1a0305, fog: false});
+      const sealRed = new THREE.MeshBasicMaterial({color: 0xff2a1a, fog: false});
+      const sealHot = new THREE.MeshBasicMaterial({color: 0xff7a52, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false});
+      bx(plate, sealDark, 0, h / 2 + .02, .3, w + .4, h + .4, .08);
+      bx(plate, sealRed, -w * .28, h / 2 + .02, .36, .14, h * .92, .05, 0, 0, .5);
+      bx(plate, sealRed, w * .28, h / 2 + .02, .36, .14, h * .92, .05, 0, 0, -.5);
+      bx(plate, sealRed, 0, h * .5, .37, w * .82, .16, .05);
+      bx(plate, sealHot, 0, h * .5, .4, .09, h * .72, .04);
+      bx(plate, sealHot, 0, h * .5, .4, w * .6, .07, .04);
+      const sig = new THREE.Mesh(new THREE.RingGeometry(.42, .56, 24), sealRed);
+      sig.position.set(0, h * .5, .42);
+      plate.add(sig);
+      glowSpriteIn(plate, 0xff2a1a, 4.6, .42, 0, h * .5, .46);
+      g.userData = {portal, halo, glow: gl, plate};
+      return g;
+    }
+    HALL_STUBS.forEach((st) => {
+      const horiz = st.dx !== 0;
+      const px = -st.dz, pz = st.dx;
+      const at = (t, perp) => ({
+        x: st.face.x + st.dx * t + px * (perp || 0),
+        z: st.face.z + st.dz * t + pz * (perp || 0)
+      });
+      const obox = (mat, t, perp, y, along, h, thick) => {
+        const c = at(t, perp);
+        return horiz ? bx(P, mat, c.x, y, c.z, along, h, thick) : bx(P, mat, c.x, y, c.z, thick, h, along);
+      };
+      // fake white door on the end wall, facing back down the false hallway
+      const ry = Math.atan2(-st.dx, -st.dz);
+      st.door = makeFakeWhiteDoor(st.end.x + st.dx * .02, st.end.z + st.dz * .02, ry);
+      // hallway dressing matching the real corridors
+      for(const t of [3.5, 8.5, 13.5]) obox(M.concreteDark, t, 0, HALL_H - .16, .38, .36, HALL_W + .8);
+      for(const t of [4.75, 9.75, 14.75]){
+        for(const side of [-1, 1]) obox(M.steel, t, side * (HALL_W / 2 - .06), HALL_H / 2, .34, HALL_H, .14);
+      }
+      obox(M.hazard, 1.2, 0, HALL_H - .32, .1, .42, HALL_W - .3);
+      obox(M.hazard, 1.2, 0, .025, .34, .03, HALL_W - .5);
+      for(const t of [4.5, 12.5]){
+        obox(M.steel, t, 0, HALL_H - .1, 1.6, .12, .5);
+        obox(M.lamp, t, 0, HALL_H - .18, 1.34, .07, .34);
+        for(const s of [-.42, 0, .42]) obox(M.steel, t + s, 0, HALL_H - .21, .04, .04, .38);
+      }
+      const sp = at(2.0, 0);
+      addSign(P, 'WHITE DOOR', 'plateWhite', sp.x, HALL_H - .95, sp.z, 3.4, .85, ry);
+      const side = st.joint % 2 === 0 ? 1 : -1;
+      const dp = at(8.0, side * (HALL_W / 2 - .02));
+      const wallRot = Math.atan2(-px * side, -pz * side);
+      makeDoor(dp.x, dp.z, wallRot, 1.9, 3.1, 'fire');
+    });
+
+    // Darklight's junction seals: four PATH BLOCKED walls sealing every mouth
+    // of each 4-way junction, hidden until the player enters the junction.
+    {
+      const shadeMat = new THREE.MeshBasicMaterial({color: 0x160305, transparent: true, opacity: .95, fog: false});
+      const veinMat = new THREE.MeshBasicMaterial({color: 0xff3524, transparent: true, opacity: .88, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide});
+      const dirs = [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]];
+      for(const jb of JUNCTION_BLOCK){
+        const p = HALL_PTS[jb.joint];
+        const g = new THREE.Group();
+        g.visible = false;
+        P.add(g);
+        jb.group = g;
+        jb.walls = [];
+        for(const [dir, dx, dz] of dirs){
+          const wg = new THREE.Group();
+          const bx0 = p.x + dx * (HALL_W / 2), bz0 = p.z + dz * (HALL_W / 2);
+          wg.position.set(bx0, 0, bz0);
+          wg.rotation.y = Math.atan2(-dx, -dz);
+          g.add(wg);
+          // dark vapour panel filling the corridor mouth
+          bx(wg, shadeMat, 0, HALL_H / 2, 0, HALL_W, HALL_H, .26);
+          // burning veins across the barrier
+          for(const [vy, rz, len, th] of [[1.25, .55, 4.5, .24], [2.5, -.5, 4.7, .28], [3.85, .46, 4.6, .22]]){
+            const v1 = bx(wg, shadeMat, 0, vy, .18, len, th, .1); v1.rotation.z = rz;
+            const v2 = bx(wg, veinMat, 0, vy, .23, len * .84, th * .32, .05); v2.rotation.z = rz;
+          }
+          for(const vx of [-1.1, 0, 1.1]){
+            bx(wg, shadeMat, vx, HALL_H / 2, .2, .19, HALL_H * .94, .08);
+            bx(wg, veinMat, vx, HALL_H / 2, .25, .055, HALL_H * .88, .04);
+          }
+          bx(wg, M.hazard, 0, .26, .16, HALL_W, .34, .04);
+          addSign(wg, 'PATH\nBLOCKED', 'plateRed', 0, 2.95, .32, 3.0, 1.25, 0);
+          glowSpriteIn(wg, 0xff3524, 5.0, .46, 0, 2.7, .36);
+          jb.walls.push({group: wg, base: {x: bx0, z: bz0}, dir: {x: dx, z: dz}});
+        }
+      }
+    }
+
+    // Per-hallway decoration: ribs, beams, sign, lamps, stencils, fire doors, catwalk, cabinet.
+    for(let i = 0; i < HALL_COUNT; i++){
+      const g = HALL_SEGS[i];
+      const horiz = g.dx !== 0;
+      const px = -g.dz, pz = g.dx;
+      const at = (t, perp) => ({ x: g.ax + g.dx * t + px * (perp || 0), z: g.az + g.dz * t + pz * (perp || 0) });
+      const obox = (mat, t, perp, y, along, h, thick) => {
+        const c = at(t, perp);
+        return horiz ? bx(P, mat, c.x, y, c.z, along, h, thick) : bx(P, mat, c.x, y, c.z, thick, h, along);
+      };
+      const wallRot = side => Math.atan2(-px * side, -pz * side);
+      for(const t of [2.5, 7.5, 12.5, 17.5, 22.5]) obox(M.concreteDark, t, 0, HALL_H - .16, .38, .36, HALL_W + .8);
+      for(const t of [3.75, 8.75, 13.75, 18.75]){
+        for(const side of [-1, 1]) obox(M.steel, t, side * (HALL_W / 2 - .06), HALL_H / 2, .34, HALL_H, .14);
+      }
+      for(const side of [-1, 1]) obox(M.steel, 1.2, side * (HALL_W / 2 - .12), HALL_H / 2, .26, HALL_H, .26);
+      obox(M.hazard, 1.2, 0, HALL_H - .32, .1, .42, HALL_W - .3);
+      obox(M.hazard, 1.2, 0, .025, .34, .03, HALL_W - .5);
+      const sc = at(1.75, 0);
+      const sry = Math.atan2(-g.dx, -g.dz);
+      addSign(P, 'HALLWAY ' + String(i + 1).padStart(2, '0') + ' / ' + HALL_COUNT,
+        i === HALL_COUNT - 1 ? 'plateWhite' : 'stencil', sc.x, HALL_H - .95, sc.z, 3.6, .9, sry);
+      [4.5, 18.5].forEach((t, li) => {
+        obox(M.steel, t, 0, HALL_H - .1, 1.6, .12, .5);
+        obox(((i === 4 || i === 14) && li === 1) ? M.lampOff : M.lamp, t, 0, HALL_H - .18, 1.34, .07, .34);
+        for(const s of [-.42, 0, .42]) obox(M.steel, t + s, 0, HALL_H - .21, .04, .04, .38);
+      });
+      {
+        const side = i % 2 === 0 ? 1 : -1;
+        const p = at(6.2, side * (HALL_W / 2 - .04));
+        const label = i === 0 ? 'LEVEL B2' : (i === HALL_COUNT - 1 ? 'STAIRS UP' : ((i % 5 === 1) ? 'TURN AHEAD' : 'KEEP MOVING'));
+        addSign(P, label, 'stencil', p.x, 5.02, p.z, 3.0, .66, wallRot(side));
+      }
+      {
+        const side = i % 2 === 0 ? -1 : 1;
+        const p = at(11.6, side * (HALL_W / 2 - .02));
+        makeDoor(p.x, p.z, wallRot(side), 1.9, 3.1, 'fire');
+      }
+      if(i === 2 || i === 6 || i === 12 || i === 16){
+        const perpC = HALL_W / 2 - .48;
+        obox(M.steel, 7.5, perpC, 3.6, HALL_LEN - 1.2, .18, .85);
+        obox(M.steelLight, 7.5, perpC - .40, 3.6, HALL_LEN - 1.2, .22, .1);
+        const railPerp = perpC - .42;
+        obox(M.rail, 7.5, railPerp, 4.64, HALL_LEN - 1.2, .08, .08);
+        obox(M.rail, 7.5, railPerp, 4.16, HALL_LEN - 1.2, .055, .055);
+        for(let j = 0; j <= 6; j++){
+          const t = 7.5 - (HALL_LEN - 1.4) / 2 + j * (HALL_LEN - 1.4) / 6;
+          obox(M.rail, t, railPerp, 4.14, .07, 1.04, .07);
+        }
+        for(const t of [3.5, 11.5]) obox(M.steel, t, perpC - .30, 1.8, .2, 3.6, .2);
+      }
+      if(i === 1 || i === 5 || i === 9 || i === 13 || i === 17){
+        const side = -1;
+        const p = at(4.0, side * (HALL_W / 2));
+        const cg = new THREE.Group();
+        cg.position.set(p.x, 0, p.z);
+        cg.rotation.y = wallRot(side);
+        P.add(cg);
+        bx(cg, M.steelLight, 0, 1.9, .17, 1.0, 1.5, .3);
+        bx(cg, M.steel, 0, 2.05, .33, .76, .88, .05);
+        bx(cg, M.hazard, 0, 2.72, .17, 1.04, .18, .32);
+        addSign(cg, 'HIGH\nVOLTAGE', 'plateYellow', 0, 2.05, .365, .7, .54, 0);
+      }
+    }
+
+    // Wall-mounted bomb pickups.
+    BOMB_SPOTS.forEach((spot, idx) => {
+      const g = HALL_SEGS[spot.seg];
+      const px = -g.dz, pz = g.dx;
+      const cx = g.ax + g.dx * spot.t, cz = g.az + g.dz * spot.t;
+      const side = spot.side;
+      const wx = cx + px * side * (HALL_W / 2), wz = cz + pz * side * (HALL_W / 2);
+      const nx = -px * side, nz = -pz * side;
+      const bg = new THREE.Group();
+      bg.position.set(wx, 0, wz);
+      bg.rotation.y = Math.atan2(nx, nz);
+      P.add(bg);
+      bx(bg, M.steel, 0, 1.75, .04, 1.15, 1.55, .08);
+      bx(bg, M.hazard, 0, 1.12, .09, 1.2, .16, .04);
+      bx(bg, M.hazard, 0, 2.38, .09, 1.2, .16, .04);
+      for(const ox of [-.28, 0, .28]){
+        cyl(bg, M.bombRed, ox, 1.75, .25, .23, .95, 0, 0, 0);
+        cyl(bg, M.bombDark, ox, 2.24, .25, .27, .08, 0, 0, 0);
+        cyl(bg, M.bombDark, ox, 1.26, .25, .27, .08, 0, 0, 0);
+        bx(bg, M.bombYellow, ox, 1.75, .25, .24, .14, .24);
+      }
+      bx(bg, M.bombDark, 0, 2.37, .25, .72, .12, .14);
+      bx(bg, M.red, 0, 2.37, .33, .12, .08, .06);
+      const glow = glowSpriteIn(bg, 0xffb43a, 2.3, .42, 0, 1.75, .34);
+      addSign(bg, 'BOMBS', 'plateYellow', 0, 2.98, .1, 1.35, .62, 0);
+      bombPickups.push({ group: bg, glow: glow, x: wx, z: wz, nx: nx, nz: nz, taken: false, spot: spot });
+    });
+
+    // a few warm pools so the twisting corridor reads in the dark
+    for(let k = 0; k < 10; k++){
+      const ls = (k + .5) * PATH_LEN / 10;
+      const lp = pathPointAt(ls);
+      const l = new THREE.PointLight(0xffdcae, k % 2 ? 1.45 : 1.35, 19, 1.8);
+      l.position.set(lp.x, HALL_H - 1.0, lp.z);
+      P.add(l);
+    }
+    buildBarrier(P, M);
     // hidden until the finale uses it
     P.visible = false;
+  }
+
+  /* Darklight's blockage halfway down the hallways. Brightlight blows it open. */
+  function buildBarrier(P, M){
+    if(barrierGroup) return;
+    barrierGroup = new THREE.Group();
+    barrierGroup.position.set(BARRIER_X, 0, BARRIER_Z);
+    P.add(barrierGroup);
+    const shadeMat = new THREE.MeshBasicMaterial({color: 0x160305, transparent: true, opacity: .95, fog: true});
+    const veinMat = new THREE.MeshBasicMaterial({color: 0xff3524, transparent: true, opacity: .86, blending: THREE.AdditiveBlending, depthWrite: false, fog: true});
+    const sealG = new THREE.Group();
+    barrierGroup.add(sealG);
+    barrierSealMeshes.push(bx(sealG, shadeMat, 0, 2.55, 0, .26, 5.1, HALL_W - .2));
+    for(let i = 0; i < 6; i++){
+      const z = -2.0 + i * .8;
+      const v = bx(sealG, veinMat, .16, 1.5 + (i % 3) * 1.25, z, .08, .16, 1.1);
+      v.rotation.x = i % 2 ? .5 : -.55;
+      barrierSealMeshes.push(v);
+    }
+    const pieceMats = [M.concrete, M.concreteLight, M.steel, M.hazard];
+    const specs = [
+      [0, 1.25, -1.55, 1.1, 1.9, 1.6, .35], [0, 2.25, .95, 1.25, 1.5, 2.0, -.4],
+      [0, .7, .1, 1.0, 1.1, 1.8, .2], [0, 3.4, -1.7, 1.5, .8, 2.1, .6],
+      [0, 4.15, 1.2, 1.3, .9, 1.7, -.25], [0, .55, 1.85, .95, .9, 1.4, .12],
+      [0, 2.85, 1.95, 1.3, .75, 1.3, -.55]
+    ];
+    specs.forEach((s, idx) => {
+      const mesh = bx(barrierGroup, pieceMats[idx % pieceMats.length], s[0], s[1], s[2], s[3], s[4], s[5]);
+      mesh.rotation.z = s[6];
+      mesh.userData = {
+        hx: mesh.position.x, hy: mesh.position.y, hz: mesh.position.z,
+        hrx: mesh.rotation.x, hry: mesh.rotation.y, hrz: mesh.rotation.z,
+        vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, launched: false
+      };
+      barrierPieces.push(mesh);
+    });
+    barrierSealMeshes.push(addSign(barrierGroup, 'PATH\nBLOCKED', 'plateRed', .24, 2.95, 0, 2.6, 1.25, Math.PI / 2));
+    barrierSealMeshes.push(glowSpriteIn(barrierGroup, 0xff3524, 5.5, .55, .1, 2.7, 0));
+    barrierLight = new THREE.PointLight(0xff3a26, 1.8, 14, 2);
+    barrierLight.position.set(1.2, 2.6, 0);
+    barrierGroup.add(barrierLight);
+    resetBarrier();
   }
 
   /* All-white room with nothing in it but the player. */
@@ -1063,6 +1690,492 @@
     whiteBlob.rotation.x = -Math.PI / 2;
     whiteBlob.position.y = .012;
     whiteRoom.add(whiteBlob);
+  }
+
+  /* --------------- ending staircase, big room and 20-bomb finale --------------- */
+  function makeArenaBombMesh(){
+    if(!bombProjMats) ensureBombFx();
+    const mesh = new THREE.Group();
+    mk(unitIco, bombProjMats.red, 0, 0, 0, .36, .36, .36, mesh);
+    mk(unitSph, bombProjMats.dark, 0, 0, 0, .12, .12, .12, mesh);
+    const band = mk(unitTorus, bombProjMats.yellow, 0, 0, 0, .44, .44, .44, mesh);
+    band.rotation.x = Math.PI / 2;
+    const glow = makeGlowSprite(0xffb43a, 1.5, .58);
+    mesh.add(glow);
+    return mesh;
+  }
+
+  function buildArena(){
+    if(arenaRoom.children.length) return;
+    ensureRoomTextures();
+    const AM = {
+      floor: new THREE.MeshLambertMaterial({map: floorTex, color: 0x8e9694}),
+      step: new THREE.MeshLambertMaterial({color: 0x596063}),
+      concrete: new THREE.MeshLambertMaterial({map: wallTex, color: 0x8d9492}),
+      concreteDark: new THREE.MeshLambertMaterial({color: 0x222729}),
+      concreteLight: new THREE.MeshLambertMaterial({color: 0x747c7f}),
+      steel: new THREE.MeshLambertMaterial({color: 0x1b2226}),
+      steelLight: new THREE.MeshLambertMaterial({color: 0x445057}),
+      rail: new THREE.MeshLambertMaterial({color: 0x7b858b}),
+      hazard: new THREE.MeshLambertMaterial({map: hazardTex}),
+      lamp: new THREE.MeshBasicMaterial({color: 0xffe2ad, fog: false}),
+      red: new THREE.MeshBasicMaterial({color: 0xff3524, fog: false}),
+      dark: new THREE.MeshBasicMaterial({color: 0x0a0d10, fog: false}),
+      white: new THREE.MeshBasicMaterial({color: 0xe9f0ff, fog: false}),
+      whiteSoft: new THREE.MeshBasicMaterial({color: 0xb4c6e6, fog: false})
+    };
+    const ab = (mat, lx, y, lz, w, h, d, rx, ry, rz) =>
+      bx(arenaRoom, mat, ARENA_OX + lx, y, ARENA_OZ + lz, w, h, d, rx, ry, rz);
+
+    // entry landing and the stairs going UP into the big room
+    ab(AM.floor, 0, -.15, -21.5, 8.6, .3, 7.2);
+    const STEPS = 20;
+    for(let i = 0; i < STEPS; i++){
+      const top = ARENA_FLOOR_Y * (i + 1) / STEPS;
+      const lz = -18 + (i + .5) * (8 / STEPS);
+      ab(AM.step, 0, top / 2, lz, 6, top, 8 / STEPS + .025);
+      ab(AM.steelLight, 0, top - .03, lz - (8 / STEPS) / 2 - .01, 5.7, .06, .07);
+    }
+    for(const side of [-1, 1]){
+      for(let i = 0; i <= 4; i++){
+        const zz = -18 + i * 2;
+        const base = ARENA_FLOOR_Y * (i / 4);
+        ab(AM.steel, side * 3.08, base + .55, zz, .09, 1.1, .09);
+        ab(AM.rail, side * 3.08, base + 1.12, zz, .11, .09, .11);
+      }
+      ab(AM.rail, side * 3.08, ARENA_FLOOR_Y * .5 + 1.08, -14, .1, .1, 9.0, -Math.atan2(ARENA_FLOOR_Y, 8), 0, 0);
+      ab(AM.rail, side * 3.08, ARENA_FLOOR_Y * .5 + .55, -14, .07, .07, 9.0, -Math.atan2(ARENA_FLOOR_Y, 8), 0, 0);
+    }
+    // stairwell enclosure around the entry flight
+    for(const side of [-1, 1]){
+      ab(AM.concrete, side * 4.3, 6, -17.75, .6, 12, 15.5);
+      for(const zz of [-23, -19.5, -16, -12.5]) ab(AM.steel, side * 3.98, 4.5, zz, .18, 9, .34);
+    }
+    ab(AM.concrete, 0, 5, -25.6, 9.2, 10, .6);
+    ab(AM.concreteDark, 0, 10.2, -17.75, 9.2, .4, 15.5);
+    for(const zz of [-22, -17, -12]) ab(AM.lamp, 0, 9.9, zz, 1.4, .08, .32);
+    ab(AM.hazard, 0, ARENA_FLOOR_Y - .12, -10.62, 6.2, .34, .3);
+
+    // big ending room (24 wide x 24 long x 12 high), raised 4m
+    ab(AM.floor, 0, ARENA_FLOOR_Y - .15, 2, 24, .3, 24);
+    ab(AM.concreteDark, 0, 16.25, 2, 25.2, .5, 25.2);
+    for(const [lx, lz, w, d] of [[-7.5, -10, 9, .6], [7.5, -10, 9, .6], [-7.5, 14, 9, .6], [7.5, 14, 9, .6]]){
+      ab(AM.concrete, lx, 10, lz, w, 12, d);
+    }
+    ab(AM.concrete, -12, 10, 2, .6, 12, 24.6);
+    ab(AM.concrete, 12, 10, 2, .6, 12, 24.6);
+    // hazard skirting, steel ribs and ceiling beams
+    for(const lx of [-10, -5, 5, 10]){
+      ab(AM.steel, lx, 10, -9.67, .28, 12, .18);
+      ab(AM.steel, lx, 10, 13.67, .28, 12, .18);
+      ab(AM.concreteDark, lx, 15.72, 2, .34, .42, 23.2);
+    }
+    for(const lz of [-6, 2, 10]) ab(AM.concreteDark, 0, 15.72, lz, 23.4, .42, .38);
+    ab(AM.hazard, 0, ARENA_FLOOR_Y + .2, -9.72, 18, .34, .06);
+    ab(AM.hazard, 0, ARENA_FLOOR_Y + .2, 13.72, 18, .34, .06);
+    ab(AM.hazard, -11.72, ARENA_FLOOR_Y + .2, 2, .06, .34, 23.4);
+    ab(AM.hazard, 11.72, ARENA_FLOOR_Y + .2, 2, .06, .34, 23.4);
+    addSign(arenaRoom, 'THE FINAL ROOM', 'stencil', ARENA_OX, 13.2, ARENA_OZ - 9.67, 8.4, 1.5, 0);
+    addSign(arenaRoom, 'NO ESCAPE', 'plateRed', ARENA_OX, 13.2, ARENA_OZ + 13.67, 6.2, 1.45, Math.PI);
+    addSign(arenaRoom, 'STAIRS DOWN', 'stencil', ARENA_OX - 11.69, 6.1, ARENA_OZ - 3.5, 4.6, 1.0, Math.PI / 2);
+    addSign(arenaRoom, 'STAIRS UP', 'stencil', ARENA_OX - 11.69, 6.1, ARENA_OZ + 8.5, 4.4, 1.0, Math.PI / 2);
+
+    // bomb rack: 20 bombs in two rows of ten
+    ab(AM.steel, 0, ARENA_FLOOR_Y + .23, -.4, 14.2, .46, 3.0);
+    ab(AM.hazard, 0, ARENA_FLOOR_Y + .47, -.4, 14.2, .09, .34);
+    ab(AM.hazard, 0, ARENA_FLOOR_Y + .47, -.4, 14.2, .09, .34);
+    for(const lx of [-6.9, 6.9]) ab(AM.steelLight, lx, ARENA_FLOOR_Y + .75, -.4, .26, 1.5, 3.0);
+    arenaBombPickups = [];
+    for(let i = 0; i < ARENA_BOMB_COUNT; i++){
+      const col = i % 10, row = Math.floor(i / 10);
+      const lx = -6.3 + col * 1.4;
+      const lz = -1.0 + row * 1.25;
+      const ly = ARENA_FLOOR_Y + 1.05 + row * .1;
+      const g = makeArenaBombMesh();
+      g.position.set(ARENA_OX + lx, ly, ARENA_OZ + lz);
+      g.visible = false;
+      g.scale.setScalar(.001);
+      arenaRoom.add(g);
+      arenaBombPickups.push({ group: g, bx: ARENA_OX + lx, by: ly, bz: ARENA_OZ + lz, phase: i * .63, taken: false });
+    }
+
+    // stairs going DOWN from the big room to the white-door landing
+    for(let i = 0; i < STEPS; i++){
+      const top = ARENA_FLOOR_Y * (STEPS - i) / STEPS;
+      const lz = 14 + (i + .5) * (8 / STEPS);
+      ab(AM.step, 0, top / 2, lz, 6, top, 8 / STEPS + .025);
+      ab(AM.steelLight, 0, top - .03, lz - (8 / STEPS) / 2 - .01, 5.7, .06, .07);
+    }
+    for(const side of [-1, 1]){
+      for(let i = 0; i <= 4; i++){
+        const zz = 22 - i * 2;
+        const base = ARENA_FLOOR_Y * (i / 4);
+        ab(AM.steel, side * 3.08, base + .55, zz, .09, 1.1, .09);
+        ab(AM.rail, side * 3.08, base + 1.12, zz, .11, .09, .11);
+      }
+      ab(AM.rail, side * 3.08, ARENA_FLOOR_Y * .5 + 1.08, 18, .1, .1, 9.0, Math.atan2(ARENA_FLOOR_Y, 8), 0, 0);
+      ab(AM.rail, side * 3.08, ARENA_FLOOR_Y * .5 + .55, 18, .07, .07, 9.0, Math.atan2(ARENA_FLOOR_Y, 8), 0, 0);
+    }
+    ab(AM.floor, 0, -.15, 25.5, 8.6, .3, 7.2);
+    for(const side of [-1, 1]){
+      ab(AM.concrete, side * 4.3, 5, 21.65, .6, 10, 15.3);
+      for(const zz of [15.5, 19, 22.5, 26]) ab(AM.steel, side * 3.98, 4.2, zz, .18, 8.4, .34);
+    }
+    ab(AM.concreteDark, 0, 10.2, 21.65, 9.2, .4, 15.3);
+    ab(AM.concrete, 0, 5, 29.35, 9.2, 10, .6);
+    for(const zz of [16, 20, 24, 27.5]) ab(AM.lamp, 0, 9.9, zz, 1.4, .08, .32);
+    ab(AM.hazard, 0, .2, 22.1, 6.2, .34, .3);
+
+    // white door at the bottom of the stairs
+    const wdg = new THREE.Group();
+    wdg.position.set(ARENA_OX, 0, ARENA_OZ + 29);
+    wdg.rotation.y = Math.PI;
+    arenaRoom.add(wdg);
+    const ww = 3.4, wh = 4.5;
+    bx(wdg, AM.white, -(ww / 2 + .16), wh / 2 + .07, .12, .34, wh + .14, .4);
+    bx(wdg, AM.white, (ww / 2 + .16), wh / 2 + .07, .12, .34, wh + .14, .4);
+    bx(wdg, AM.white, 0, wh + .2, .12, ww + .7, .34, .42);
+    bx(wdg, AM.dark, 0, wh / 2 + .02, .05, ww, wh, .14);
+    bx(wdg, AM.whiteSoft, 0, wh / 2 + .02, .15, ww - .55, wh - .5, .06);
+    const wportal = new THREE.Mesh(new THREE.PlaneGeometry(ww - .5, wh - .5), new THREE.MeshBasicMaterial({
+      map: portalTex, transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide
+    }));
+    wportal.position.set(0, wh / 2 + .02, .2);
+    wdg.add(wportal);
+    const whalo = glowSpriteIn(wdg, 0xcfe2ff, 9.5, .18, 0, wh * .52, .1);
+    const wlite = new THREE.PointLight(0xdfeaff, .6, 22, 2);
+    wlite.position.set(0, 2.8, 1.5);
+    wdg.add(wlite);
+    addSign(wdg, 'WHITE\nDOOR', 'plateWhite', 0, 5.45, .14, 3.1, .98, 0);
+    const wseal = new THREE.Group();
+    wdg.add(wseal);
+    const wsShade = new THREE.MeshBasicMaterial({color: 0x1a0305, transparent: true, opacity: .9, fog: false});
+    const wsVein = new THREE.MeshBasicMaterial({color: 0xff3a2a, transparent: true, opacity: .88, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide});
+    for(const [yy, rz, len, th] of [[1.1, .62, 4.3, .26], [2.3, -.58, 4.5, .3], [3.5, .48, 4.4, .24]]){
+      const b1 = bx(wseal, wsShade, 0, yy, .27, len, th, .12); b1.rotation.z = rz;
+      const b2 = bx(wseal, wsVein, 0, yy, .33, len * .86, th * .34, .06); b2.rotation.z = rz;
+    }
+    for(const sx of [-.95, 0, .95]){
+      bx(wseal, wsShade, sx, wh / 2 + .02, .28, .2, wh * .94, .1);
+      bx(wseal, wsVein, sx, wh / 2 + .02, .34, .06, wh * .88, .05);
+    }
+    glowSpriteIn(wseal, 0xff2a1a, 4.2, .38, 0, wh * .5, .38);
+    arenaWhiteDoor = {group: wdg, portal: wportal, halo: whalo, light: wlite, seal: wseal, sealMats: [wsShade, wsVein]};
+
+    // arena lighting
+    for(const [lx, ly, lz, color, inten, dist] of [
+      [0, 14.4, 1.5, 0xffe2ad, 2.0, 32],
+      [-6, 12.5, 8, 0xffc79a, 1.4, 24],
+      [0, 7.0, -21.5, 0xffdcae, 1.25, 18],
+      [0, 7.4, 25.0, 0xcfe2ff, 1.2, 18]
+    ]){
+      const l = new THREE.PointLight(color, inten, dist, 1.7);
+      l.position.set(ARENA_OX + lx, ly, ARENA_OZ + lz);
+      arenaRoom.add(l);
+    }
+  }
+
+  function arenaFloorAt(x, z){
+    const lz = z - ARENA_OZ;
+    if(lz <= -18) return 0;
+    if(lz < -10) return ARENA_FLOOR_Y * clamp((lz + 18) / 8, 0, 1);
+    if(lz <= 14) return ARENA_FLOOR_Y;
+    if(lz < 22) return ARENA_FLOOR_Y * (1 - clamp((lz - 14) / 8, 0, 1));
+    return 0;
+  }
+  function arenaCanStand(x, z){
+    const lx = x - ARENA_OX, lz = z - ARENA_OZ, r = .38;
+    const inR = (x0, x1, z0, z1) => lx >= x0 + r && lx <= x1 - r && lz >= z0 + r && lz <= z1 - r;
+    return inR(-4, 4, -25, -17.5) ||
+      inR(-3, 3, -18.5, -8.5) ||
+      inR(-11.7, 11.7, -9.7, 13.7) ||
+      inR(-3, 3, 12.5, 22.8) ||
+      inR(-4, 4, 21.8, 28.7);
+  }
+  function clearArenaShots(){
+    for(const s of arenaShots){ if(s.mesh && s.mesh.parent) s.mesh.parent.remove(s.mesh); }
+    arenaShots.length = 0;
+  }
+  function resetArenaState(){
+    arenaPhase = 'climb'; arenaT = 0; arenaNearBomb = false; arenaBombShowT = 0;
+    arenaBombsTaken = false; arenaThrown = 0; arenaHits = 0; arenaDarklightGone = false;
+    arenaDissipateT = 0; arenaDoorOpenK = 0;
+    clearArenaShots();
+    for(const b of arenaBombPickups){
+      b.taken = false;
+      if(b.group){ b.group.visible = false; b.group.scale.setScalar(.001); }
+    }
+    if(arenaWhiteDoor){
+      if(arenaWhiteDoor.seal) arenaWhiteDoor.seal.visible = true;
+      if(arenaWhiteDoor.portal) arenaWhiteDoor.portal.material.opacity = .2;
+      if(arenaWhiteDoor.halo) arenaWhiteDoor.halo.material.opacity = .18;
+      if(arenaWhiteDoor.light) arenaWhiteDoor.light.intensity = .6;
+    }
+  }
+
+  function enterArena(){
+    if(stage !== 'run') return;
+    stage = 'arena'; T = 0; arenaT = 0;
+    moving = false; lockHeld = false;
+    clearBombShots(); resetJunctionBlocks(); resetBombs(); resetArenaState();
+    if(lockGroup) lockGroup.visible = false;
+    if(entrySeal) entrySeal.visible = false;
+    if(darkRoot) darkRoot.visible = false;
+    if(brightRoot) brightRoot.visible = false;
+    if(fxRoom) fxRoom.visible = false;
+    if(whiteRoom) whiteRoom.visible = false;
+    arenaRoom.visible = true;
+    for(const r of rings){ r.life = 0; r.mesh.visible = false; }
+    for(const s of sparks){ s.life = 0; s.mesh.visible = false; }
+    player.x = ARENA_OX; player.y = ARENA_OZ - 22.0; player.yaw = Math.PI / 2; player.pitch = 0;
+    player.level = 0; player.floorH = 0; player.vy = 0;
+    hidden = null; crouching = false; moving = false;
+    for(const k in keys) keys[k] = false;
+    flashVal = 0; tintVal = 0; shakeVal = 0;
+    clearCap();
+    cap('', 'CLIMB THE STAIRS', 'sys', 1.8, 0);
+    setPrompt('CLIMB THE STAIRS');
+    updateDom();
+  }
+
+  function startArenaStandoff(){
+    arenaPhase = 'standoff'; arenaBombShowT = 0; arenaNearBomb = false;
+    pulse(.4, 255, 185, 80, .34, .48);
+    spawnRing({x: ARENA_OX, y: ARENA_FLOOR_Y + .08, z: ARENA_OZ - .4}, 0xffc24a, .8, 9.5, .75, false, .92);
+    spawnRing({x: ARENA_OX, y: ARENA_FLOOR_Y + .08, z: ARENA_OZ + ARENA_DARK_Z}, 0xff2a24, .8, 8.5, .7, false, .9);
+    spawnSparks({x: ARENA_OX, y: ARENA_FLOOR_Y + 1.2, z: ARENA_OZ - .4}, 24, 0xffcf5a, 5.2, 2.4, .2);
+    spawnSparks({x: ARENA_OX, y: ARENA_FLOOR_Y + 1.6, z: ARENA_OZ + ARENA_DARK_Z}, 20, 0xff5a3a, 4.8, 1.8, .2);
+    sfxBoom(.85); sfxWhoosh(); sfxChime();
+    cap('', '20 BOMBS APPEAR — TAKE THEM ALL', 'sys', 2.1, 0);
+    for(const b of arenaBombPickups){
+      b.taken = false;
+      if(b.group){ b.group.visible = true; b.group.scale.setScalar(.001); }
+    }
+    updateDom();
+  }
+
+  function collectArenaBombs(){
+    if(stage !== 'arena' || arenaPhase !== 'standoff' || !arenaNearBomb) return false;
+    arenaBombsTaken = true; arenaPhase = 'armed'; arenaNearBomb = false; bombsHeld = ARENA_BOMB_COUNT;
+    for(const b of arenaBombPickups){
+      b.taken = true;
+      if(b.group) b.group.visible = false;
+    }
+    sfxChime(); sfxWhoosh();
+    cap('', '20 BOMBS TAKEN — THROW THEM ALL AT ONCE', 'sys', 2.0, 0);
+    updateDom();
+    return true;
+  }
+
+  function throwArenaBombs(){
+    if(stage !== 'arena' || arenaPhase !== 'armed' || bombsHeld < ARENA_BOMB_COUNT) return false;
+    bombsHeld = 0; arenaPhase = 'throwing'; arenaThrown = ARENA_BOMB_COUNT; arenaHits = 0;
+    const tx = ARENA_OX, ty = ARENA_FLOOR_Y + 1.38, tz = ARENA_OZ + ARENA_DARK_Z;
+    for(let i = 0; i < ARENA_BOMB_COUNT; i++){
+      const mesh = makeArenaBombMesh();
+      arenaRoom.add(mesh);
+      const a = (i / ARENA_BOMB_COUNT) * Math.PI * 2;
+      const rad = .55 + (i % 4) * .22;
+      const sx = player.x + Math.cos(a) * rad;
+      const sy = (player.floorH || 0) + 1.35 + Math.sin(a * 2) * .14;
+      const sz = player.y + Math.sin(a) * rad;
+      mesh.position.set(sx, sy, sz);
+      arenaShots.push({
+        mesh: mesh, sx: sx, sy: sy, sz: sz,
+        tx: tx + ((i % 5) - 2) * .22,
+        ty: ty + (((i % 4) - 1.5)) * .16,
+        tz: tz + (Math.floor(i / 5) - 1.5) * .22,
+        age: 0, delay: (i % 5) * .012, dur: .42 + (i % 4) * .05,
+        arc: 1.15 + (i % 3) * .35, hit: false
+      });
+    }
+    cap('', 'THROW ALL 20 BOMBS AT ONCE', 'sys', 1.1, 0);
+    sfxWhoosh();
+    updateDom();
+    return true;
+  }
+
+  function startArenaDissipate(){
+    arenaPhase = 'dissipate'; arenaDissipateT = 0; arenaDarklightGone = false;
+    const cx = ARENA_OX, cy = ARENA_FLOOR_Y + 1.4, cz = ARENA_OZ + ARENA_DARK_Z;
+    pulse(.85, 255, 190, 80, .55, 1.0);
+    spawnRing({x: cx, y: ARENA_FLOOR_Y + .1, z: cz}, 0xffffff, .8, 12.5, .78, false, 1);
+    spawnRing({x: cx, y: ARENA_FLOOR_Y + .1, z: cz}, 0xffc24a, .7, 9.5, .66, false, .95);
+    spawnSparks({x: cx, y: cy, z: cz}, 42, 0xffcf5a, 8, 3.0, .28);
+    spawnSparks({x: cx, y: cy, z: cz}, 28, 0xff5a2a, 6.5, 2.4, .24);
+    sfxBoom(1); sfxZap(1); sfxWhoosh();
+    cap('DARKLIGHT', 'NO — NOT LIKE THIS...', 'dark', 1.4, 0);
+  }
+
+  function updateArenaShots(dt){
+    if(arenaPhase !== 'throwing') return;
+    for(const s of arenaShots){
+      if(s.hit) continue;
+      s.age += dt;
+      const t = clamp((s.age - s.delay) / s.dur, 0, 1);
+      const p = ease(t);
+      const x = s.sx + (s.tx - s.sx) * p;
+      const y = s.sy + (s.ty - s.sy) * p + Math.sin(p * Math.PI) * s.arc;
+      const z = s.sz + (s.tz - s.sz) * p;
+      s.mesh.position.set(x, y, z);
+      s.mesh.rotation.x += dt * 14; s.mesh.rotation.y += dt * 17;
+      if(t >= 1){
+        s.hit = true;
+        if(s.mesh.parent) s.mesh.parent.remove(s.mesh);
+        arenaHits++;
+        spawnRing({x: s.tx, y: ARENA_FLOOR_Y + .12, z: s.tz}, 0xffc24a, .35, 2.4, .22, false, .9);
+        spawnSparks({x: s.tx, y: s.ty, z: s.tz}, 2, 0xffcf5a, 3.2, 1.0, .16);
+        pulse(.15, 255, 180, 70, .22, .22);
+        if(arenaHits % 4 === 0 || arenaHits === ARENA_BOMB_COUNT) sfxBoom(.42);
+        if(arenaHits >= ARENA_BOMB_COUNT && arenaPhase === 'throwing') startArenaDissipate();
+      }
+    }
+  }
+
+  function updateArenaWhiteDoor(dt){
+    if(!arenaWhiteDoor) return;
+    const open = arenaDarklightGone;
+    arenaDoorOpenK += ((open ? 1 : 0) - arenaDoorOpenK) * Math.min(1, dt * 5);
+    const pk = arenaDoorOpenK;
+    const pulseK = .5 + .5 * Math.sin(totalT * 5.2);
+    if(arenaWhiteDoor.portal) arenaWhiteDoor.portal.material.opacity = .2 + .76 * pk * (.88 + .12 * pulseK);
+    if(arenaWhiteDoor.halo) arenaWhiteDoor.halo.material.opacity = .18 + .7 * pk * (.85 + .15 * pulseK);
+    if(arenaWhiteDoor.light) arenaWhiteDoor.light.intensity = .6 + 4.0 * pk * (.85 + .15 * pulseK);
+    if(arenaWhiteDoor.seal){
+      arenaWhiteDoor.seal.visible = !open;
+      if(arenaWhiteDoor.seal.visible && arenaWhiteDoor.sealMats){
+        arenaWhiteDoor.sealMats[0].opacity = .8 + .12 * pulseK;
+        arenaWhiteDoor.sealMats[1].opacity = .66 + .26 * pulseK;
+      }
+    }
+  }
+
+  function updateArena(dt){
+    arenaT += dt;
+    const lx = player.x - ARENA_OX, lz = player.y - ARENA_OZ;
+    if(arenaPhase === 'climb'){
+      if(darkRoot) darkRoot.visible = false;
+      if(lz >= -8.8) startArenaStandoff();
+      else setPrompt('CLIMB THE STAIRS');
+    }
+    if(arenaPhase === 'standoff' || arenaPhase === 'armed'){
+      arenaBombShowT += dt;
+      const showK = ease(clamp(arenaBombShowT / .7, 0, 1));
+      if(!arenaBombsTaken){
+        for(const b of arenaBombPickups){
+          if(!b.group) continue;
+          b.group.visible = true;
+          b.group.position.set(b.bx, b.by + Math.sin(totalT * 3 + b.phase) * .06, b.bz);
+          b.group.scale.setScalar(Math.max(.001, showK * (1 + .06 * Math.sin(totalT * 7 + b.phase))));
+        }
+      }
+      if(darkRoot){
+        const dx = ARENA_OX + Math.sin(totalT * .7) * .55;
+        const dz = ARENA_OZ + ARENA_DARK_Z;
+        const dy = ARENA_FLOOR_Y + .34 + Math.sin(totalT * 2.4) * .08;
+        darkRoot.visible = true;
+        darkRoot.position.set(dx, dy, dz);
+        darkRoot.scale.setScalar(ROOM_SC * 1.06 * (1 + .04 * Math.sin(totalT * 4)));
+        darkRoot.rotation.set(0, lookYaw(dx, dz, player.x, player.y, 0), Math.sin(totalT * 7) * .03);
+        const taunt = .5 + .5 * Math.sin(totalT * 3.2);
+        poseActor(darkRoot, {
+          armLx: -.55 - .35 * taunt, armRx: -.55 - .35 * taunt, armLz: -1.15, armRz: 1.15,
+          headX: .08, aura: .26 + .08 * taunt, wingOp: .78 + .08 * taunt,
+          light: 6.0 + 1.8 * taunt + .7 * Math.sin(totalT * 8)
+        });
+      }
+      const dRack = Math.hypot(player.x - ARENA_OX, player.y - (ARENA_OZ - .4));
+      arenaNearBomb = arenaPhase === 'standoff' && !arenaBombsTaken && dRack < 4.6;
+      if(arenaPhase === 'standoff'){
+        setPrompt(arenaNearBomb ? '[E] TAKE ALL 20 BOMBS' : '20 BOMBS — WALK TO THE RACK');
+      }else{
+        setPrompt('E / LEFT CLICK — THROW ALL 20 BOMBS AT ONCE');
+      }
+    }else if(arenaPhase === 'throwing'){
+      updateArenaShots(dt);
+      if(arenaPhase === 'throwing'){
+        setPrompt('20 BOMBS — THROWN AT ONCE');
+        if(darkRoot){
+          const dx = ARENA_OX + Math.sin(totalT * 41) * .12;
+          const dz = ARENA_OZ + ARENA_DARK_Z;
+          darkRoot.visible = true;
+          darkRoot.position.set(dx, ARENA_FLOOR_Y + .34 + Math.sin(totalT * 31) * .1, dz);
+          darkRoot.scale.setScalar(ROOM_SC * 1.06 * (1 + .08 * Math.sin(totalT * 30)));
+          darkRoot.rotation.set(0, lookYaw(dx, dz, player.x, player.y, 0), Math.sin(totalT * 37) * .12);
+          poseActor(darkRoot, {
+            armLx: -1.2 + .2 * Math.sin(totalT * 44), armRx: -1.2 - .2 * Math.sin(totalT * 44),
+            armLz: -1.35, armRz: 1.35, headX: -.24,
+            aura: .42, wingOp: 1.0, light: 8.0 + 3.0 * Math.abs(Math.sin(totalT * 24))
+          });
+        }
+      }
+    }else if(arenaPhase === 'dissipate'){
+      arenaDissipateT += dt;
+      const k = clamp(arenaDissipateT / 1.35, 0, 1);
+      if(darkRoot){
+        if(k < 1){
+          const dx = ARENA_OX + Math.sin(totalT * 37) * .18 * k;
+          const dz = ARENA_OZ + ARENA_DARK_Z + Math.cos(totalT * 29) * .18 * k;
+          darkRoot.visible = true;
+          darkRoot.position.set(dx, ARENA_FLOOR_Y + .34 + k * 2.8, dz);
+          darkRoot.scale.setScalar(Math.max(.001, ROOM_SC * 1.06 * (1 - k) * (.8 + .28 * Math.abs(Math.sin(totalT * 25)))));
+          darkRoot.rotation.set(0, lookYaw(dx, dz, player.x, player.y, 0), Math.sin(totalT * 31) * .2 * (1 - k));
+          poseActor(darkRoot, {
+            armLx: -1.7, armRx: -1.7, armLz: -.55, armRz: .55, headX: -.32,
+            aura: .1 + .48 * (1 - k), wingOp: 1.05, light: 8 + 4 * Math.sin(totalT * 22)
+          });
+        }else{
+          darkRoot.visible = false;
+        }
+      }
+      setPrompt('');
+      if(arenaDissipateT >= 1.55 && !arenaDarklightGone){
+        arenaDarklightGone = true; arenaPhase = 'done';
+        if(darkRoot) darkRoot.visible = false;
+        const cx = ARENA_OX, cz = ARENA_OZ + ARENA_DARK_Z;
+        spawnRing({x: cx, y: ARENA_FLOOR_Y + .1, z: cz}, 0xffe6b0, .7, 10.5, .72, false, .95);
+        spawnRing({x: cx, y: ARENA_FLOOR_Y + .1, z: cz}, 0xffffff, .5, 6.5, .58, false, .9);
+        spawnSparks({x: cx, y: ARENA_FLOOR_Y + 1.6, z: cz}, 30, 0xffe0a0, 6.5, 2.2, .2);
+        sfxChime(); sfxWhoosh();
+        cap('', 'DARKLIGHT DISSIPATED — GO DOWNSTAIRS', 'sys', 2.4, 0);
+      }
+    }else if(arenaPhase === 'done'){
+      if(darkRoot) darkRoot.visible = false;
+      if(arenaPhase === 'done'){
+        if(lz >= 23.0) setPrompt('ENTER THE WHITE DOOR');
+        else setPrompt('GO DOWNSTAIRS — THE WHITE DOOR IS BELOW');
+        if(lz >= 27.5 && Math.abs(lx) <= 2.5){
+          enterWhiteRoom();
+          return;
+        }
+      }
+    }
+    if(!arenaDarklightGone && lz > 24.4 && Math.abs(lx) < 3.0){
+      setPrompt('THE WHITE DOOR IS SEALED — DEFEAT DARKLIGHT');
+    }
+    updateArenaWhiteDoor(dt);
+  }
+
+  function moveArena(dt){
+    const f = ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0);
+    const s = ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0);
+    if(keys.j) player.yaw -= dt * 1.9;
+    if(keys.l) player.yaw += dt * 1.9;
+    player.pitch = clamp(player.pitch, -1.15, 1.15);
+    let moved = false;
+    if(f || s){
+      const len = Math.hypot(f, s) || 1;
+      const nf = f / len, ns = s / len;
+      const sp = (keys.shift ? 5.2 : 3.2) * dt;
+      const fx = Math.cos(player.yaw), fz = Math.sin(player.yaw);
+      const rx = -Math.sin(player.yaw), rz = Math.cos(player.yaw);
+      const dx = (fx * nf + rx * ns) * sp, dz = (fz * nf + rz * ns) * sp;
+      if(arenaCanStand(player.x + dx, player.y)){ player.x += dx; moved = true; }
+      if(arenaCanStand(player.x, player.y + dz)){ player.y += dz; moved = true; }
+    }
+    moving = moved;
+    const ground = arenaFloorAt(player.x, player.y);
+    player.floorH = ground; player.vy = 0; player.level = ground > 1.8 ? 1 : 0;
   }
 
   /* --------------------------------------------------------- finale logic */
@@ -1107,9 +2220,9 @@
   function sfxWhoosh(){ sfxTone('triangle', 140, 720, .5, .2); }
 
   /* Soundtracks:
-   *   run.wav    (/home/liam/Desktop/Run.wav)    - plays once during the 10 s run
+   *   run.wav    (/home/liam/Desktop/Run.wav)    - 10 s loop during the hallway chase
    *   ending.wav (/home/liam/Desktop/ENDING.wav) - loops forever in the white room */
-  function makeSoundtrack(key, url, loop, volume, fadeIn){
+  function makeSoundtrack(key, url, loop, volume, fadeIn, loopEnd){
     const track = { src: null, gain: null, wanted: false };
     try{ loadSnd(key, url); }catch(e){}
     track.start = function(){
@@ -1121,6 +2234,10 @@
         if(AC.state === 'suspended') AC.resume();
         const s = AC.createBufferSource(), g = AC.createGain();
         s.buffer = buf; s.loop = loop;
+        if(loop && loopEnd > 0 && buf.duration > loopEnd){
+          s.loopStart = 0;
+          s.loopEnd = loopEnd;
+        }
         const now = AC.currentTime;
         g.gain.setValueAtTime(.0001, now);
         g.gain.exponentialRampToValueAtTime(volume, now + fadeIn);
@@ -1152,7 +2269,7 @@
     track.playing = function(){ return !!track.src; };
     return track;
   }
-  const runSnd = makeSoundtrack('jurassicRun', 'assets/sounds/run.wav?v=1', false, .7, .1);
+  const runSnd = makeSoundtrack('jurassicRun', 'assets/sounds/run.wav?v=1', true, .7, .1, 10.0);
   const endSnd = makeSoundtrack('jurassicEnding', 'assets/sounds/ending.wav?v=2', true, .62, .8);
 
   /* ------------------------------------------- gas beings in the complex */
@@ -1323,6 +2440,620 @@
     }
   }
 
+  /* ------------------------------------- hallway chase + blocked path */
+  function resetBarrier(){
+    barrierActive = true; barrierStarted = false; barrierBroken = false;
+    barrierEventT = 0; barrierBurstT = 0;
+    if(!barrierGroup) return;
+    barrierGroup.visible = true;
+    barrierSealMeshes.forEach(m => { m.visible = true; });
+    barrierPieces.forEach(m => {
+      const u = m.userData;
+      m.position.set(u.hx, u.hy, u.hz);
+      m.rotation.set(u.hrx, u.hry, u.hrz);
+      m.scale.setScalar(1);
+      m.visible = true;
+      u.vx = u.vy = u.vz = u.wx = u.wy = u.wz = 0;
+      u.launched = false;
+    });
+    if(barrierLight) barrierLight.intensity = 1.8;
+  }
+  function clearBombShots(){
+    for(const b of bombShots){ if(b.mesh && b.mesh.parent) b.mesh.parent.remove(b.mesh); }
+    bombShots.length = 0;
+  }
+  function resetBombs(){
+    for(const p of bombPickups){ p.taken = false; if(p.group) p.group.visible = true; }
+    bombsHeld = 0; bombThrowCd = 0; bombStunT = 0; bombSlowT = 0; bombHits = 0; chaseGraceT = 1.6; nearBomb = null;
+    clearBombShots();
+    if(bombHudEl) bombHudEl.style.display = 'none';
+  }
+  /* ------------------------------ false-white-door trap + bad ending */
+  function restoreTrapDoor(){
+    if(!trapDoor) return;
+    const u = trapDoor.userData || {};
+    if(u.portal) u.portal.visible = true;
+    if(u.halo) u.halo.visible = true;
+    if(u.glow) u.glow.visible = true;
+    if(u.plate) u.plate.visible = false;
+    trapDoor = null;
+  }
+  function hideTrapFx(){
+    if(trapCage) trapCage.visible = false;
+    for(const b of trapBeams) b.visible = false;
+    restoreTrapDoor();
+  }
+  function resetTrapState(){
+    trapStub = null; trapT = 0; trapFxT = 0;
+    hideTrapFx();
+  }
+  function checkFakeDoors(){
+    if(stage !== 'run') return false;
+    for(const st of HALL_STUBS){
+      const rx = player.x - st.face.x, rz = player.y - st.face.z;
+      const along = rx * st.dx + rz * st.dz;
+      if(along < STUB_LEN - FAKE_DOOR_DIST || along > STUB_LEN + .4) continue;
+      const lat = rx * (-st.dz) + rz * st.dx;
+      if(Math.abs(lat) > 1.75) continue;
+      startFakeDoorTrap(st);
+      return true;
+    }
+    return false;
+  }
+  function startFakeDoorTrap(st){
+    if(stage !== 'run' || !st) return;
+    trapStub = st; trapT = 0; trapFxT = 0;
+    stage = 'trap'; T = 0;
+    moving = false; lockHeld = false;
+    clearBombShots();
+    runSnd.stop(.2);
+    resetJunctionBlocks();
+    if(lockGroup) lockGroup.visible = false;
+    for(const k in keys) keys[k] = false;
+    setPrompt(''); capT = 0; capHold = 0;
+    if(capEl) capEl.className = '';
+    document.body.classList.add('jeCine');
+    try{ if(document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); }catch(e){}
+    if(!trapCage) buildTrapCage();
+    restoreTrapDoor();
+    if(st.door && st.door.userData){
+      const du = st.door.userData;
+      if(du.portal) du.portal.visible = false;
+      if(du.halo) du.halo.visible = false;
+      if(du.glow) du.glow.visible = false;
+      if(du.plate) du.plate.visible = true;
+      trapDoor = st.door;
+    }
+    const cx = player.x, cz = player.y;
+    trapCage.visible = true;
+    trapCage.position.set(cx, 0, cz);
+    trapCage.rotation.y = Math.atan2(st.dx, st.dz);
+    trapCage.scale.set(1, 1, 1);
+    if(darkRoot){
+      const dx = cx + st.dx * 2.8, dz = cz + st.dz * 2.8;
+      darkRoot.visible = true;
+      darkRoot.position.set(dx, .32, dz);
+      darkRoot.scale.setScalar(HALL_ACTOR_SC * .86);
+      darkRoot.rotation.set(0, lookYaw(dx, dz, cx, cz, 0), 0);
+      poseActor(darkRoot, {armLx: -.5, armRx: -.5, armLz: -.8, armRz: .8, headX: .2, aura: .2, wingOp: .78, light: 5.2});
+    }
+    if(brightRoot) brightRoot.visible = false;
+    tintRGB = [255, 28, 20]; tintVal = .95;
+    pulse(.55, 255, 26, 16, .9, .8);
+    spawnRing({x: cx, z: cz}, 0xff2a24, .6, 4.6, .55, false, .95);
+    spawnRing({x: cx, z: cz}, 0xff7a3a, .45, 3.0, .45, false, .85);
+    spawnSparks({x: cx, y: 1.4, z: cz}, 24, 0xff4a2a, 4.5, 1.8, .22);
+    sfxBoom(.95); sfxZap(.9); sfxWhoosh();
+    cap('DARKLIGHT', 'WRONG WHITE DOOR.', 'dark', 1.6, 0);
+    updateDom();
+  }
+  function updateFakeDoorTrap(dt){
+    trapT += dt;
+    if(trapCage && trapCage.visible){
+      const pulseK = .62 + .3 * Math.abs(Math.sin(totalT * 9));
+      if(trapCageMats[0]) trapCageMats[0].opacity = .8 + .18 * pulseK;
+      if(trapCageMats[1]) trapCageMats[1].opacity = .58 + .34 * pulseK;
+      if(trapCageMats[2]) trapCageMats[2].opacity = .5 + .42 * pulseK;
+      const u = trapCage.userData;
+      if(u && u.rings){
+        const s = 1 + .06 * Math.sin(totalT * 8);
+        u.rings.forEach(r => r.scale.set(s, s, 1));
+      }
+    }
+    if(darkRoot && trapStub && trapCage){
+      const cx = trapCage.position.x, cz = trapCage.position.z;
+      const tx = cx + trapStub.dx * 2.8, tz = cz + trapStub.dz * 2.8;
+      const beat = Math.max(0, Math.sin(trapT * 7.5));
+      darkRoot.visible = true;
+      darkRoot.position.set(tx, .32 + Math.sin(totalT * 17) * .05, tz);
+      darkRoot.rotation.set(0, lookYaw(tx, tz, cx, cz, 0), Math.sin(totalT * 27) * .04);
+      darkRoot.scale.setScalar(HALL_ACTOR_SC * .86 * (1 + .05 * beat));
+      poseActor(darkRoot, {
+        armLx: -1.2 - .35 * beat, armRx: -1.2 - .35 * beat, armLz: .18, armRz: -.18,
+        headX: .26 + .06 * beat, aura: .22 + .1 * beat, wingOp: .8,
+        light: 5.4 + 2.1 * Math.sin(totalT * 21)
+      });
+    }
+    const heavy = trapT > 1.9;
+    for(let i = 0; i < trapBeams.length; i++){
+      const b = trapBeams[i];
+      if(!heavy || !darkRoot){ b.visible = false; continue; }
+      const ph = totalT * (12 + i * 3) + i * 2.1;
+      const sx = darkRoot.position.x + Math.sin(ph) * .35;
+      const sy = 1.55 + Math.cos(ph * 1.3) * .35;
+      const sz = darkRoot.position.z + Math.cos(ph) * .35;
+      const ex = player.x + Math.sin(ph * 2.7 + i) * .35;
+      const ey = 1.25 + Math.cos(ph * 1.9 + i) * .45;
+      const ez = player.y + Math.cos(ph * 2.3 + i) * .35;
+      b.visible = Math.sin(totalT * 31 + i * 1.7) > -.35;
+      pointBeam(b, {x: sx, y: sy, z: sz}, {x: ex, y: ey, z: ez}, .12 + .06 * Math.abs(Math.sin(ph)));
+      b.material.opacity = .55 + .35 * Math.abs(Math.sin(totalT * 24 + i));
+    }
+    trapFxT += dt;
+    if(trapFxT >= (heavy ? .16 : .34)){
+      trapFxT = 0;
+      tintRGB = [255, 24, 16]; tintVal = Math.max(tintVal, .82);
+      shakeVal = Math.max(shakeVal, heavy ? .32 : .14);
+      spawnRing({x: player.x, z: player.y}, 0xff3524, .4, heavy ? 2.6 : 1.8, .26, false, .85);
+      spawnSparks({x: player.x, y: 1.3, z: player.y}, heavy ? 8 : 4, 0xff4a2a, 3.4, 1.2, .16);
+      if(heavy) sfxZap(.45);
+    }
+    if(trapT >= 1.45 && once('tr2')) cap('DARKLIGHT', 'NOW YOU ARE MINE TO TORTURE.', 'dark', 1.5, 0);
+    if(trapT >= 2.95 && once('tr3')){ cap('DARKLIGHT', 'HAHAHAHAHAHAHAHAHAA.', 'dark', 1.7, 0); sfxBoom(.85); }
+    updateWhiteDoor(dt);
+    updatePools(dt);
+    setPrompt('');
+    if(trapT >= TRAP_TIME) showCard('fake');
+  }
+  function resetJunctionBlocks(){
+    for(const jb of JUNCTION_BLOCK){
+      jb.used = false; jb.active = false; jb.broke = false; jb.t = 0; jb.breakT = 0;
+      if(jb.group) jb.group.visible = false;
+      for(const w of jb.walls){
+        w.group.position.set(w.base.x, 0, w.base.z);
+        w.group.rotation.set(0, Math.atan2(-w.dir.x, -w.dir.z), 0);
+        w.group.scale.set(1, 1, 1);
+      }
+    }
+  }
+  function activeJunctionBlock(){
+    for(const jb of JUNCTION_BLOCK) if(jb.active) return jb;
+    return null;
+  }
+  function triggerJunctionBlock(jb){
+    if(!jb || jb.used || !jb.group) return;
+    const p = HALL_PTS[jb.joint];
+    jb.used = true; jb.active = true; jb.broke = false; jb.t = 0; jb.breakT = 0;
+    jb.group.visible = true;
+    for(const w of jb.walls){
+      w.group.position.set(w.base.x, 0, w.base.z);
+      w.group.rotation.set(0, Math.atan2(-w.dir.x, -w.dir.z), 0);
+      w.group.scale.set(1, 1, 1);
+    }
+    pulse(.24, 255, 40, 28, .5, .38);
+    sfxBoom(.55); sfxZap(.6); sfxWhoosh();
+    spawnRing({x: p.x, z: p.z}, 0xff2a24, .6, 4.8, .55, false, .92);
+    spawnSparks({x: p.x, y: 2.2, z: p.z}, 16, 0xff3a2a, 4.6, 1.5, .18);
+    cap('DARKLIGHT', 'PATH BLOCKED — NOWHERE TO RUN.', 'dark', 1.5, 0);
+  }
+  function updateJunctionBlocks(dt){
+    if(stage === 'run'){
+      for(const jb of JUNCTION_BLOCK){
+        if(jb.used) continue;
+        const p = HALL_PTS[jb.joint];
+        if(Math.abs(player.x - p.x) < JUNCTION_BLOCK_R && Math.abs(player.y - p.z) < JUNCTION_BLOCK_R){
+          triggerJunctionBlock(jb);
+          break;
+        }
+      }
+    }
+    for(const jb of JUNCTION_BLOCK){
+      if(!jb.group || !jb.group.visible) continue;
+      const p = HALL_PTS[jb.joint];
+      if(jb.active){
+        jb.t += dt;
+        if(jb.t >= JUNCTION_BLOCK_TIME){
+          jb.active = false; jb.broke = true; jb.breakT = 0;
+          // Brightlight shatters all four PATH BLOCKED walls
+          pulse(.3, 150, 255, 185, .38, .36);
+          spawnRing({x: p.x, z: p.z}, 0x8dffb0, .7, 8.5, .65, false, .95);
+          spawnRing({x: p.x, z: p.z}, 0xd8ffe6, .5, 5.5, .5, false, .9);
+          spawnSparks({x: p.x, y: 2.4, z: p.z}, 28, 0x9affbf, 6.2, 2.2, .22);
+          spawnSparks({x: p.x, y: 1.6, z: p.z}, 14, 0xffffff, 4.5, 1.5, .16);
+          sfxBoom(.8); sfxZap(.7); sfxWhoosh(); sfxChime();
+          cap('BRIGHTLIGHT', 'THE PATH IS OPEN — RUN!', 'bright', 1.4, 0);
+        }
+      }else if(jb.broke){
+        jb.breakT += dt;
+        const k = clamp(jb.breakT / .42, 0, 1);
+        for(const w of jb.walls){
+          w.group.position.set(w.base.x + w.dir.x * k * 1.4, Math.sin(k * Math.PI) * .35, w.base.z + w.dir.z * k * 1.4);
+          const s = Math.max(.02, 1 - k);
+          w.group.scale.set(1 + .22 * k, s, 1);
+        }
+        if(k >= 1){
+          jb.broke = false;
+          jb.group.visible = false;
+          for(const w of jb.walls) w.group.scale.set(1, 1, 1);
+        }
+      }
+    }
+  }
+  function resetChaseState(){
+    chaseX = DK_PUSHED.x; chaseZ = DK_PUSHED.z; chaseSpeed = 0;
+    chaseMode = 'room'; chaseS = 0; playerS = 0;
+    hallReached = 0; hallIndex = 0;
+    resetBarrier();
+    resetBombs();
+    resetTrapState();
+    resetJunctionBlocks();
+    if(brightRoot) brightRoot.visible = false;
+  }
+  function hallNumberAtS(s){
+    return Math.min(HALL_COUNT, Math.floor(clamp(s, 0, PATH_LEN - 1e-4) / HALL_LEN) + 1);
+  }
+  function startBrightBreak(){
+    if(barrierStarted) return;
+    barrierStarted = true; barrierEventT = 0;
+    if(brightRoot){
+      brightRoot.visible = true;
+      brightRoot.position.set(BARRIER_X + 4.0, 1.0, BARRIER_Z + .8);
+      brightRoot.scale.setScalar(HALL_ACTOR_SC * 1.2);
+      brightRoot.rotation.set(0, -Math.PI / 2, 0);
+      poseActor(brightRoot, {armLx: -.8, armRx: -.8, armLz: .2, armRz: -.2, aura: .32, wingOp: .74, light: 5.4});
+    }
+    sfxWhoosh();
+    cap('BRIGHTLIGHT', 'THE WAY IS BLOCKED — I\'LL TEAR IT OPEN!', 'bright', 1.3, 0);
+    pulse(.16, 150, 255, 185, .2, .25);
+  }
+  function destroyBarrier(){
+    if(barrierBroken) return;
+    barrierBroken = true; barrierActive = false; barrierBurstT = 0;
+    barrierSealMeshes.forEach(m => { m.visible = false; });
+    if(barrierLight) barrierLight.intensity = 0;
+    barrierPieces.forEach((m, i) => {
+      const u = m.userData;
+      u.launched = true;
+      u.vx = (i % 3 === 0 ? -1 : 1) * (1.6 + Math.random() * 4.8);
+      u.vy = 1.8 + Math.random() * 3.2;
+      u.vz = (Math.random() - .5) * 5.2;
+      u.wx = (Math.random() - .5) * 6;
+      u.wy = (Math.random() - .5) * 6;
+      u.wz = (Math.random() - .5) * 6;
+    });
+    pulse(.62, 130, 255, 170, .5, .9);
+    spawnRing({x: BARRIER_X, z: BARRIER_Z}, 0x8dffb0, .8, 8.5, .65, false, .95);
+    spawnRing({x: BARRIER_X, z: BARRIER_Z}, 0xd8ffe6, .6, 5.5, .5, false, .9);
+    spawnSparks({x: BARRIER_X, y: 2.5, z: BARRIER_Z}, 36, 0x9affbf, 7, 2.5, .24);
+    spawnSparks({x: BARRIER_X, y: 2.1, z: BARRIER_Z}, 18, 0xffffff, 5, 1.5, .18);
+    sfxBoom(.95); sfxZap(.85); sfxWhoosh(); sfxChime();
+    cap('BRIGHTLIGHT', 'THE WAY IS OPEN — KEEP RUNNING!', 'bright', 1.4, 0);
+  }
+  function updateBarrierBurst(dt){
+    if(!barrierGroup || !barrierBroken || !barrierGroup.visible) return;
+    barrierBurstT += dt;
+    for(const m of barrierPieces){
+      const u = m.userData;
+      if(!u.launched) continue;
+      u.vy -= 9.5 * dt;
+      m.position.x += u.vx * dt;
+      m.position.y += u.vy * dt;
+      m.position.z += u.vz * dt;
+      m.rotation.x += u.wx * dt; m.rotation.y += u.wy * dt; m.rotation.z += u.wz * dt;
+      if(m.position.y < .35){
+        m.position.y = .35; u.vy *= -.25; u.vx *= .7; u.vz *= .7;
+        u.wx *= .5; u.wy *= .5; u.wz *= .5;
+      }
+      if(barrierBurstT > 1.0){
+        const k = clamp(1 - (barrierBurstT - 1.0) / .55, 0, 1);
+        m.scale.setScalar(Math.max(.02, k));
+      }
+    }
+    if(barrierBurstT >= 1.58) barrierGroup.visible = false;
+  }
+  function updateBrightBreak(dt){
+    if(!barrierStarted || !brightRoot) return;
+    barrierEventT += dt;
+    const t = barrierEventT;
+    if(t >= .5 && !barrierBroken) destroyBarrier();
+    if(!brightRoot.visible) return;
+    if(t < .5){
+      // wind up facing the blockage
+      const k = t / .5;
+      brightRoot.position.set(BARRIER_X + 4.0 - .5 * k, 1.0 + .12 * Math.sin(t * 22), BARRIER_Z + .8);
+      brightRoot.rotation.y = -Math.PI / 2;
+      poseActor(brightRoot, {
+        armLx: -1.1 - .25 * k, armRx: -1.1 - .25 * k, armLz: .18, armRz: -.18,
+        headX: .12, aura: .32 + .28 * k, wingOp: .74 + .1 * k, light: 5.4 + 3.6 * k
+      });
+      shakeVal = Math.max(shakeVal, .05 * k);
+    }else if(t < 1.0){
+      // blast recoil, waving the player forward
+      const k = ease(clamp((t - .5) / .5, 0, 1));
+      brightRoot.position.set(BARRIER_X + 3.7 - .6 * k, 1.05, BARRIER_Z + .8);
+      brightRoot.rotation.y = -Math.PI / 2;
+      poseActor(brightRoot, {
+        armLx: -1.35, armRx: -1.35, armLz: .12, armRz: -.12,
+        headX: .05, aura: .4, wingOp: .82, light: 6.8 + 1.5 * Math.sin(totalT * 18)
+      });
+    }else if(t < 2.3){
+      // darts on ahead along the twisting hallway toward the white door
+      const k = (t - 1.0) / 1.3;
+      const startS = pathOf(BARRIER_X + 3.1, BARRIER_Z + .8).s;
+      const bp = pathPointAt(startS + k * 16);
+      brightRoot.position.set(bp.x, 1.1 + k * 1.5, bp.z);
+      brightRoot.rotation.y = Math.atan2(bp.dx, bp.dz);
+      brightRoot.scale.setScalar(HALL_ACTOR_SC * 1.15 * (1 - .35 * k));
+      poseActor(brightRoot, {
+        armLx: -1.1, armRx: -1.1, armLz: .2, armRz: -.2,
+        headX: 0, aura: .24, wingOp: .7, light: 4.4
+      });
+    }else{
+      brightRoot.visible = false;
+    }
+  }
+
+  /* ------------------------------------------- wall bombs + thrown bombs */
+  let bombProjMats = null;
+  function ensureBombFx(){
+    if(!bombProjMats){
+      bombProjMats = {
+        red: new THREE.MeshLambertMaterial({color: 0xb52a1f, emissive: 0x4a0e06}),
+        dark: new THREE.MeshLambertMaterial({color: 0x241b16}),
+        yellow: new THREE.MeshBasicMaterial({color: 0xffd24a, fog: false})
+      };
+    }
+    if(!bombFxGroup){
+      bombFxGroup = new THREE.Group();
+      (fxRoom || scene).add(bombFxGroup);
+    }
+    return bombFxGroup;
+  }
+  function updateBombPickups(dt){
+    nearBomb = null;
+    let best = BOMB_TAKE_DIST;
+    for(const p of bombPickups){
+      if(p.taken) continue;
+      if(p.glow) p.glow.material.opacity = .34 + .2 * (.5 + .5 * Math.sin(totalT * 6 + p.x));
+      const ax = p.x + p.nx * .9, az = p.z + p.nz * .9;
+      const d = Math.hypot(player.x - ax, player.y - az);
+      if(d < best){ best = d; nearBomb = p; }
+    }
+  }
+  function collectBomb(){
+    if(stage !== 'run' || lockHeld || !nearBomb || nearBomb.taken) return false;
+    nearBomb.taken = true;
+    if(nearBomb.group) nearBomb.group.visible = false;
+    bombsHeld++;
+    nearBomb = null;
+    sfxTone('triangle', 520, 880, .18, .14);
+    if(bombsHeld === 1) cap('', 'BOMB ACQUIRED — LEFT CLICK TO THROW AT DARKLIGHT', 'sys', 1.9, 0);
+    updateDom();
+    return true;
+  }
+  function throwBomb(){
+    if(stage !== 'run' || lockHeld || bombsHeld <= 0 || bombThrowCd > 0) return false;
+    bombsHeld--; bombThrowCd = BOMB_COOLDOWN;
+    ensureBombFx();
+    const mesh = new THREE.Group();
+    bombFxGroup.add(mesh);
+    const core = mk(unitIco, bombProjMats.red, 0, 0, 0, .34, .34, .34, mesh);
+    mk(unitSph, bombProjMats.dark, 0, 0, 0, .12, .12, .12, mesh);
+    const band = mk(unitTorus, bombProjMats.yellow, 0, 0, 0, .42, .42, .42, mesh);
+    band.rotation.x = Math.PI / 2;
+    const glow = makeGlowSprite(0xffb43a, 2.4, .85);
+    mesh.add(glow);
+    const fx = Math.cos(player.yaw), fz = Math.sin(player.yaw);
+    mesh.position.set(player.x + fx * .35, 1.35, player.y + fz * .35);
+    let shot;
+    if(chaseMode === 'hall' && player.x < .85){
+      const ps = pathOf(player.x, player.y);
+      shot = { mode: 'path', s: ps.s, targetS: chaseS, age: 0, mesh: mesh };
+    }else{
+      let vx = chaseX - mesh.position.x, vy = 1.25 - mesh.position.y, vz = chaseZ - mesh.position.z;
+      const len = Math.hypot(vx, vy, vz);
+      if(len < .01){ vx = fx; vy = 0; vz = fz; }
+      else { vx /= len; vy /= len; vz /= len; }
+      shot = { mode: 'straight', vx: vx * BOMB_SPEED, vy: vy * BOMB_SPEED, vz: vz * BOMB_SPEED, age: 0, mesh: mesh };
+    }
+    bombShots.push(shot);
+    sfxWhoosh();
+    updateDom();
+    return true;
+  }
+  function applyBombHit(){
+    bombHits++;
+    bombStunT = Math.max(bombStunT, 1.15);
+    bombSlowT = Math.max(bombSlowT, BOMB_SLOW);
+    if(chaseMode === 'hall'){
+      chaseS = Math.max(0, chaseS - BOMB_KNOCKBACK);
+      if(barrierActive) chaseS = Math.min(chaseS, BARRIER_S - .65);
+      const pp = pathPointAt(chaseS);
+      chaseX = pp.x; chaseZ = pp.z;
+    }else{
+      const ddx = chaseX - player.x, ddz = chaseZ - player.y, dl = Math.hypot(ddx, ddz) || 1;
+      chaseX = clamp(chaseX + ddx / dl * 2.2, 1, ROOM_SIZE - 1);
+      chaseZ = clamp(chaseZ + ddz / dl * 2.2, 1, ROOM_SIZE - 1);
+    }
+    pulse(.48, 255, 185, 65, .38, .7);
+    cap('', 'BOMB HIT — DARKLIGHT STAGGERED', 'bright', 1.0, 0);
+    sfxBoom(.9);
+    updateDom();
+  }
+  function detonateBomb(shot, x, y, z, direct){
+    const nearDk = darkRoot && Math.hypot(x - chaseX, z - chaseZ) < 2.9;
+    pulse(.34, 255, 170, 60, .32, .4);
+    spawnRing({x: x, z: z}, 0xffc24a, .75, 5.0, .4, false, .9);
+    spawnRing({x: x, z: z}, 0xff6a2a, .55, 3.0, .32, false, .8);
+    spawnSparks({x: x, y: y, z: z}, 24, 0xffcf5a, 5.2, 2.0, .2);
+    sfxBoom(.62); sfxZap(.35);
+    if(direct || nearDk) applyBombHit();
+  }
+  function updateBombShots(dt){
+    for(let i = bombShots.length - 1; i >= 0; i--){
+      const shot = bombShots[i];
+      shot.age += dt;
+      let x = shot.mesh.position.x, y = shot.mesh.position.y, z = shot.mesh.position.z;
+      let done = false;
+      if(shot.mode === 'path'){
+        const targetS = chaseMode === 'hall' ? chaseS : shot.targetS;
+        const diff = targetS - shot.s;
+        const step = BOMB_SPEED * dt;
+        if(Math.abs(diff) > 1.6 + step) shot.s += Math.sign(diff) * step;
+        else shot.s = targetS;
+        shot.s = Math.max(0, Math.min(PATH_LEN, shot.s));
+        const p = pathPointAt(shot.s);
+        x = p.x; z = p.z; y = 1.35 + Math.sin(shot.age * 20) * .05;
+        shot.mesh.position.set(x, y, z);
+        shot.mesh.rotation.x += dt * 11; shot.mesh.rotation.y += dt * 14;
+        if(chaseMode === 'hall' && Math.abs(shot.s - chaseS) < 1.9){ detonateBomb(shot, x, y, z, true); done = true; }
+        else if(shot.age > 2.2){ detonateBomb(shot, x, y, z, false); done = true; }
+      }else{
+        shot.vy -= 5.5 * dt;
+        shot.mesh.position.x += shot.vx * dt;
+        shot.mesh.position.y += shot.vy * dt;
+        shot.mesh.position.z += shot.vz * dt;
+        x = shot.mesh.position.x; y = shot.mesh.position.y; z = shot.mesh.position.z;
+        shot.mesh.rotation.x += dt * 11; shot.mesh.rotation.y += dt * 14;
+        if(darkRoot && Math.hypot(x - chaseX, z - chaseZ) < 1.9 && Math.abs(y - 1.3) < 1.8){
+          detonateBomb(shot, x, y, z, true); done = true;
+        }else if(shot.age > 1.7 || x < .2 || x > ROOM_SIZE - .2 || z < .2 || z > ROOM_SIZE - .2 || y < .15 || y > ROOM_H){
+          detonateBomb(shot, x, y, z, false); done = true;
+        }
+      }
+      if(done){
+        if(shot.mesh.parent) shot.mesh.parent.remove(shot.mesh);
+        bombShots.splice(i, 1);
+      }
+    }
+  }
+
+  function updateChaseActors(dt){
+    if(!darkRoot) return;
+    const px = player.x, py = player.y;
+    const proj = pathOf(px, py);
+    const inHallPlayer = px < .85;
+    playerS = inHallPlayer ? proj.s : 0;
+    if(!barrierStarted && barrierActive && inHallPlayer && playerS >= BARRIER_S - 5.1) startBrightBreak();
+    updateBrightBreak(dt);
+
+    if(bombThrowCd > 0) bombThrowCd = Math.max(0, bombThrowCd - dt);
+    updateBombPickups(dt);
+    updateBombShots(dt);
+
+    // Darklight is faster than the player's sprint; bombs stun, slow and knock him back.
+    chaseSpeed = Math.min(CHASE_MAX, CHASE_BASE + runT * CHASE_RAMP);
+    if(bombStunT > 0) bombStunT = Math.max(0, bombStunT - dt);
+    if(bombSlowT > 0) bombSlowT = Math.max(0, bombSlowT - dt);
+    if(chaseGraceT > 0) chaseGraceT = Math.max(0, chaseGraceT - dt);
+    const stunned = bombStunT > 0;
+    // While the junction seal is up Darklight is channelling it and can't move.
+    const channeling = !!activeJunctionBlock();
+    let speedNow = (stunned || channeling || chaseGraceT > 0) ? 0 : chaseSpeed * (bombSlowT > 0 ? .58 : 1);
+    // Darklight eases off when he gets within 5 units of the player.
+    let nearK = 1;
+    if(!stunned && !channeling){
+      const dgap = Math.hypot(chaseX - px, chaseZ - py);
+      if(dgap < 5) nearK = Math.max(.8, .8 + .04 * dgap);
+    }
+
+    if(chaseMode === 'room'){
+      if(inHallPlayer){
+        // Player is in the corridor: Darklight runs for the doorway from
+        // wherever he actually is, then enters the hallway at its start.
+        const tx = -.35, tz = HALL_Z;
+        const ddx = tx - chaseX, ddz = tz - chaseZ;
+        const dist = Math.hypot(ddx, ddz);
+        if(dist > .001 && speedNow > 0){
+          const step = Math.min(dist, speedNow * dt);
+          chaseX += ddx / dist * step;
+          chaseZ += ddz / dist * step;
+        }
+        if(chaseX <= .12 && Math.abs(chaseZ - HALL_Z) < 1.6){
+          chaseMode = 'hall';
+          chaseS = 0;
+          const pp = pathPointAt(0);
+          chaseX = pp.x; chaseZ = pp.z;
+        }
+      }else{
+        // chase the player directly while still in the room
+        const ddx = px - chaseX, ddz = py - chaseZ;
+        const dist = Math.hypot(ddx, ddz);
+        if(dist > .001 && speedNow > 0){
+          const step = Math.min(dist, speedNow * dt * nearK);
+          chaseX += ddx / dist * step;
+          chaseZ += ddz / dist * step;
+        }
+      }
+    }else{
+      // path-follow: Darklight advances along the corridor path toward
+      // the player's progress (or back to the doorway when the player
+      // left the corridor).
+      const targetS = inHallPlayer ? playerS : 0;
+      const diff = targetS - chaseS;
+      if(!stunned && Math.abs(diff) > .001){
+        // in the hallway mode Darklight moves a bit slower (10%)
+        const step = Math.min(Math.abs(diff), speedNow * dt * .9 * nearK);
+        chaseS += Math.sign(diff) * step;
+        if(barrierActive) chaseS = Math.min(chaseS, BARRIER_S - .65);
+        chaseS = Math.max(0, Math.min(PATH_LEN, chaseS));
+      }
+      const pp = pathPointAt(chaseS);
+      chaseX = pp.x; chaseZ = pp.z;
+    }
+
+    const inHallActor = chaseMode === 'hall' || chaseX < .5;
+    const sc = inHallActor ? HALL_ACTOR_SC : ROOM_SC;
+    const baseY = inHallActor ? .32 : .12;
+    const jx = stunned ? Math.sin(totalT * 47) * .09 : (channeling ? Math.sin(totalT * 29) * .05 : 0);
+    const jz = stunned ? Math.cos(totalT * 39) * .09 : (channeling ? Math.cos(totalT * 23) * .05 : 0);
+    darkRoot.visible = true;
+    const floatY = channeling ? .34 + Math.abs(Math.sin(totalT * 4.2)) * .22 : baseY + Math.sin(totalT * 3.4) * .06;
+    darkRoot.position.set(chaseX + jx, floatY, chaseZ + jz);
+    darkRoot.scale.setScalar(sc * (1 + .05 * Math.sin(totalT * 5)) * (stunned ? 1 + .04 * Math.sin(totalT * 33) : (channeling ? 1.08 + .04 * Math.sin(totalT * 11) : 1)));
+    darkRoot.rotation.set(0, lookYaw(chaseX, chaseZ, px, py, 0), Math.sin(totalT * 9) * .03 + (stunned ? Math.sin(totalT * 40) * .08 : (channeling ? Math.sin(totalT * 15) * .05 : 0)));
+    const chaseK = clamp(runT / 25, 0, 1);
+    const swipe = Math.sin(totalT * 8);
+    if(channeling){
+      // arms spread wide, feeding the four PATH BLOCKED seals
+      const pulseSeal = Math.abs(Math.sin(totalT * 10));
+      poseActor(darkRoot, {
+        armLx: -1.5 + .1 * swipe, armRx: -1.5 - .1 * swipe, armLz: -1.1, armRz: 1.1,
+        headX: -.14, aura: .3 + .14 * pulseSeal, wingOp: .9 + .08 * pulseSeal,
+        light: 6.6 + 3.0 * pulseSeal
+      });
+    }else if(stunned){
+      poseActor(darkRoot, {
+        armLx: -.35 + .15 * swipe, armRx: -.35 - .15 * swipe, armLz: -1.35, armRz: 1.35,
+        headX: -.22, aura: .12 + .08 * Math.abs(Math.sin(totalT * 26)),
+        wingOp: .48 + .12 * Math.sin(totalT * 21), light: 3.0 + 1.4 * Math.abs(Math.sin(totalT * 30))
+      });
+    }else{
+      poseActor(darkRoot, {
+        armLx: -1.15 - .15 * swipe, armRx: -1.25 - .15 * Math.sin(totalT * 8 + 1),
+        armLz: .25, armRz: -.25, headX: .2, aura: .3 + .15 * chaseK,
+        wingOp: .8 + .1 * chaseK, light: 6.2 + 2.2 * chaseK + .8 * Math.sin(totalT * 12)
+      });
+    }
+
+    // hallway progress callouts
+    const hi = inHallPlayer ? hallNumberAtS(playerS) : 0;
+    if(hi > hallReached){
+      hallReached = hi;
+      if(hi === 1) cap('', 'HALLWAY 1 / ' + HALL_COUNT, 'sys', .9, 0);
+      else if(hi === HALL_COUNT) cap('', 'HALLWAY ' + HALL_COUNT + ' / ' + HALL_COUNT + ' — THE STAIRS', 'sys', 1.1, 0);
+      else sfxTone('sine', 300 + hi * 35, 420 + hi * 40, .25, .08);
+    }
+    hallIndex = hi;
+
+    // caught by proximity (with the same crucifix attempt window)
+    const pd = Math.hypot(chaseX - px, chaseZ - py);
+    if(runT > 1.2 && chaseMode === 'hall' && playerS > 4 && pd < 2.15 && !stunned){
+      if(typeof heldCrossReady === 'function' && heldCrossReady()) tryDarklightCrucifix();
+      startCaught();
+    }
+  }
+
   /* --------------------------------------------- locks, escape, catch */
   function applyLock(){
     lockHeld = true; lockProgress = 0; lockBroken = false;
@@ -1348,19 +3079,27 @@
     lockBroken = true; lockHeld = false; lockProgress = 1;
     if(lockGroup) lockGroup.visible = false;
     entryLocked = false; if(entrySeal) entrySeal.visible = false; whiteOpen = true;
+    resetBarrier();
+    resetBombs();
+    resetTrapState();
+    resetJunctionBlocks();
     runT = 0; T = 0;
-    cap('', 'YOU BREAK FREE — RUN TO THE WHITE DOOR!', 'bright', 1.6, 0);
+    chaseMode = 'room'; chaseS = 0; playerS = 0;
+    hallReached = 0; hallIndex = 0;
+    if(darkRoot){ chaseX = darkRoot.position.x; chaseZ = darkRoot.position.z; }
+    if(brightRoot) brightRoot.visible = false;
+    cap('', 'YOU BREAK FREE — RUN!', 'bright', 1.5, 0);
     pulse(.36, 255, 240, 215, .28, .75);
     spawnRing({x: player.x, z: player.y}, 0xffffff, .8, 7.5, .65, false, .95);
     spawnRing({x: player.x, z: player.y}, 0xff5a36, .7, 5.5, .55, false, .85);
     spawnSparks({x: player.x, y: 1.5, z: player.y}, 16, 0xffffff, 5, 2, .2);
-    spawnSparks({x: 1.6, y: 2.4, z: DOOR_AT.z}, 18, 0xcfe2ff, 5, 1.6, .22);
-    spawnRing({x: 1.6, z: DOOR_AT.z}, 0xcfe2ff, .8, 7.5, .7, true, .9);
-    spawnRing({x: 1.6, z: DOOR_AT.z}, 0xff3a2a, .6, 5.0, .55, true, .85);
+    spawnSparks({x: .6, y: 2.4, z: HALL_Z}, 18, 0xcfe2ff, 5, 1.6, .22);
+    spawnRing({x: .6, z: HALL_Z}, 0xcfe2ff, .8, 7.5, .7, false, .9);
+    spawnRing({x: .6, z: HALL_Z}, 0xff3a2a, .6, 5.0, .55, false, .85);
     sfxBoom(.55); sfxChime(); sfxZap(.5);
     document.body.classList.remove('jeCine');
     setPrompt('');
-    // keep cues + dlgT: the argument keeps playing while the player runs
+    // the argument is cut off as Darklight gives chase through the hallways
     stage = 'run';
     runSnd.start();
     updateDom();
@@ -1390,8 +3129,20 @@
     }
   }
   function canStand(x, z){
-    if(x < .85 || x > ROOM_SIZE - .85 || z < .85 || z > ROOM_SIZE - .85) return false;
     const r = .38;
+    // west doorway + the twisting ten-hallway corridor are only open during the escape run
+    if(x < .85){
+      if(stage !== 'run') return false;
+      const jb = activeJunctionBlock();
+      if(jb){
+        const p = HALL_PTS[jb.joint];
+        if(Math.abs(x - p.x) > HALL_W / 2 - r || Math.abs(z - p.z) > HALL_W / 2 - r) return false;
+      }
+      if(!inHallWalkable(x, z, r)) return false;
+      if(barrierActive && Math.abs(z - BARRIER_Z) <= HALL_W / 2 && Math.abs(x - BARRIER_X) < .55 + r) return false;
+      return true;
+    }
+    if(x > ROOM_SIZE - .85 || z < .85 || z > ROOM_SIZE - .85) return false;
     for(const s of solids){
       if(Math.abs(x - s.x) < s.hw + r && Math.abs(z - s.z) < s.hd + r) return false;
     }
@@ -1472,6 +3223,7 @@
     if(entrySeal) entrySeal.visible = true;
     if(lockGroup) lockGroup.visible = false;
     resetActorsInRoom();
+    resetChaseState();
     flashVal = 0; tintVal = 0; shakeVal = 0; dlgT = 0; runT = 0;
     fovNow = 74; camera.fov = 74; camera.updateProjectionMatrix();
     clearCap();
@@ -1488,24 +3240,30 @@
   }
   function enterWhiteRoom(){
     stage = 'white'; T = 0; whiteT = 0; whiteActive = true;
+    whiteDarkShown = false;
     panicDist = 0; panicTurn = 0;
     clearCap(); promptText = '';
     if(promptEl){ promptEl.style.display = 'none'; promptEl.textContent = ''; }
     capHold = 0;
     if(lockGroup) lockGroup.visible = false;
     if(entrySeal) entrySeal.visible = false;
+    resetJunctionBlocks();
+    clearArenaShots();
     for(const r of rings){ r.life = 0; r.mesh.visible = false; }
     for(const s of sparks){ s.life = 0; s.mesh.visible = false; }
-    if(darkRoot) darkRoot.visible = false;
+    if(darkRoot){ darkRoot.visible = false; darkRoot.scale.setScalar(ROOM_SC); darkRoot.rotation.set(0, 0, 0); }
     if(brightRoot) brightRoot.visible = false;
-    fxRoom.visible = false;
+    if(fxRoom) fxRoom.visible = false;
+    if(arenaRoom) arenaRoom.visible = false;
     if(whiteRoom) whiteRoom.visible = true;
+    hideTrapFx();
     document.body.classList.remove('jeGlitch', 'jeCine');
     player.x = 0; player.y = 0; player.yaw = 0; player.pitch = 0; lastYaw = 0;
     player.level = 0; player.floorH = 0; player.vy = 0;
     hidden = null; crouching = false; moving = false;
     for(const k in keys) keys[k] = false;
     flashVal = 1; tintVal = 0; shakeVal = 0;
+    resetBombs();
     runSnd.stop(.18);
     endSnd.start();
     sfxChime(); sfxWhoosh();
@@ -1516,7 +3274,9 @@
     stage = 'caught'; T = 0; caughtT = 0;
     caughtFrom = { x: darkRoot ? darkRoot.position.x : DK_PUSHED.x, z: darkRoot ? darkRoot.position.z : DK_PUSHED.z };
     moving = false; lockHeld = false;
+    clearBombShots();
     runSnd.stop(.2);
+    resetJunctionBlocks();
     if(lockGroup) lockGroup.visible = false;
     for(const k in keys) keys[k] = false;
     setPrompt(''); capT = 0; capHold = 0;
@@ -1543,6 +3303,7 @@
     entryLocked = true; whiteOpen = false; whiteOpenK = 0;
     if(entrySeal) entrySeal.visible = true;
     resetActorsInRoom();
+    resetChaseState();
     darkRoot.visible = true;
     darkRoot.position.set(DK_HOME.x, .12, DK_HOME.z);
     darkRoot.scale.setScalar(ROOM_SC);
@@ -1625,7 +3386,7 @@
     if(endSnd.wanted && !endSnd.src) endSnd.start();
 
     if(stage === 'glitch'){
-      if(T >= .15 && once('g1')) cap('', 'CROSSING 50', 'sys', 1.0);
+      if(T >= .15 && once('g1')) cap('', 'CROSSING 25', 'sys', 1.0);
       if(T >= .9 && once('g2')) cap('', 'REALITY ERROR', 'sys', 1.1);
       if(Math.sin(T * 51) > .95) flashVal = Math.max(flashVal, .16);
       if(T >= 1.55 && once('g3')){ sfxZap(.8); sfxBoom(.7); }
@@ -1676,22 +3437,44 @@
     else if(stage === 'run'){
       roomT += dt; dlgT += dt; runT += dt;
       updateWhiteDoor(dt);
-      scheduleDialogue();
-      updateShowActors();
       updateLockGroup(dt);
       updatePools(dt);
       moveRoom(dt);
-      const remain = Math.max(0, RUN_TIME - runT);
-      setPrompt(withCrossHint('RUN TO THE WHITE DOOR — TURN BACK THROUGH THE ARCH — ' + remain.toFixed(1)));
-      // reaching the white door on the side wall drops the player into the white room
-      if(player.x < 3.35 && Math.abs(player.y - DOOR_AT.z) < 2.05){
-        enterWhiteRoom();
-      }else if(runT >= RUN_TIME){
-        // Hold-only trigger: right before Darklight's catch would land, a held
-        // crucifix automatically attempts the (always failing) Darklight crucifix.
-        if(typeof heldCrossReady === 'function' && heldCrossReady()) tryDarklightCrucifix();
-        startCaught();
+      updateJunctionBlocks(dt);
+      if(checkFakeDoors()){ updateDom(); return; }
+      updateChaseActors(dt);
+      updateBarrierBurst(dt);
+      if(stage !== 'run'){ updateDom(); return; }
+      // prompt reads out the hallway count and warns when Darklight closes in
+      let ptxt = hallIndex > 0 ? 'HALLWAY ' + hallIndex + '/' + HALL_COUNT : 'RUN — FOLLOW THE HALLWAYS TO THE WHITE DOOR';
+      for(let j = 1; j < HALL_COUNT; j++){
+        const jp = HALL_PTS[j];
+        if(Math.hypot(player.x - jp.x, player.y - jp.z) < 9){ ptxt = '4-WAY JUNCTION — CHOOSE THE TRUE HALLWAY'; break; }
       }
+      if(activeJunctionBlock()) ptxt = 'PATH BLOCKED — DARKLIGHT IS CLOSING IN';
+      if(barrierActive && (barrierStarted || hallIndex >= 5)) ptxt = 'THE WAY IS BLOCKED!';
+      if(hallIndex >= HALL_COUNT) ptxt = 'THE STAIRS — CLIMB UP!';
+      if(nearBomb) ptxt += ' · [E] TAKE BOMB';
+      const gap = Math.hypot(chaseX - player.x, chaseZ - player.y);
+      if(gap < 6.5) ptxt += ' — DARKLIGHT IS CLOSE!';
+      setPrompt(withCrossHint(ptxt));
+      // reaching the stairwell at the end of hallway 20 leads up to the ending room
+      if(player.x < HALL_END_X + 2.6 && Math.abs(player.y - HALL_END_Z) < 2.2){
+        enterArena();
+        updateDom();
+        return;
+      }
+    }
+    else if(stage === 'arena'){
+      updatePools(dt);
+      moveArena(dt);
+      updateArena(dt);
+      if(stage !== 'arena'){ updateDom(); return; }
+      updateDom();
+    }
+    else if(stage === 'trap'){
+      updateFakeDoorTrap(dt);
+      if(stage === 'card') return;
     }
     else if(stage === 'caught'){
       caughtT += dt;
@@ -1705,9 +3488,10 @@
         const tx = player.x + fx * 2.6, tz = player.y + fz * 2.6;
         const dkx = caughtFrom.x + (tx - caughtFrom.x) * k;
         const dkz = caughtFrom.z + (tz - caughtFrom.z) * k;
+        const caughtBase = player.x < .6 ? HALL_ACTOR_SC : ROOM_SC;
         darkRoot.visible = true;
-        darkRoot.position.set(dkx, .05 - .25 * k, dkz);
-        darkRoot.scale.setScalar(ROOM_SC * (1 + .28 * k));
+        darkRoot.position.set(dkx, (player.x < .6 ? .25 : .05) - .25 * k, dkz);
+        darkRoot.scale.setScalar(caughtBase * (1 + .28 * k));
         darkRoot.rotation.set(0, lookYaw(dkx, dkz, player.x, player.y, 0), Math.sin(totalT * 30) * .02 * k);
         poseActor(darkRoot, {
           armLx: -1.35 - .2 * k, armRx: -1.35 - .2 * k, armLz: .22, armRz: -.22,
@@ -1733,11 +3517,38 @@
       moveWhite(dt);
       if(whiteBlob) whiteBlob.position.set(player.x, .012, player.y);
       setPrompt('');
-      // panic: thrashing/moving a lot ends the game early; otherwise 30 seconds
-      if(panicDist >= PANIC_DIST || panicTurn >= PANIC_TURN){
+      if(!whiteDarkShown && whiteT >= WHITE_RETURN_DELAY){
+        whiteDarkShown = true;
+        if(darkRoot){
+          darkRoot.visible = true;
+          darkRoot.scale.setScalar(ROOM_SC * .95);
+        }
+        pulse(.46, 255, 36, 26, .4, .55);
+        spawnRing({x: player.x + Math.cos(player.yaw) * 4.2, z: player.y + Math.sin(player.yaw) * 4.2}, 0xff2a24, .7, 7.5, .65, false, .9);
+        spawnSparks({x: player.x + Math.cos(player.yaw) * 4.2, y: 1.5, z: player.y + Math.sin(player.yaw) * 4.2}, 24, 0xff4a2a, 5.2, 2.0, .22);
+        sfxBoom(.85); sfxZap(.5); sfxWhoosh();
+        cap('DARKLIGHT', WHITE_RETURN_LINE, 'dark', 4.5, 0);
+      }
+      if(whiteDarkShown && darkRoot){
+        const fx = Math.cos(player.yaw), fz = Math.sin(player.yaw);
+        const dx = player.x + fx * 4.2;
+        const dz = player.y + fz * 4.2;
+        darkRoot.visible = true;
+        darkRoot.position.set(dx, .18 + Math.sin(totalT * 2.4) * .08, dz);
+        darkRoot.rotation.set(0, lookYaw(dx, dz, player.x, player.y, 0), Math.sin(totalT * 8) * .035);
+        const loom = .5 + .5 * Math.sin(totalT * 3.4);
+        darkRoot.scale.setScalar(ROOM_SC * .95 * (1 + .045 * Math.sin(totalT * 6)));
+        poseActor(darkRoot, {
+          armLx: -.55 - .4 * loom, armRx: -.55 - .4 * loom, armLz: -1.2, armRz: 1.2,
+          headX: .05, aura: .3 + .1 * loom, wingOp: .86 + .08 * loom,
+          light: 6.8 + 2.2 * loom + .8 * Math.sin(totalT * 9)
+        });
+      }
+      // Darklight's return ends the run; panic just brings the card on sooner.
+      if(whiteDarkShown && (panicDist >= PANIC_DIST || panicTurn >= PANIC_TURN)){
         showCard('panic'); return;
       }
-      if(whiteT >= WHITE_CALM){
+      if(whiteT >= WHITE_RETURN_DELAY + WHITE_RETURN_HOLD || whiteT >= WHITE_CALM){
         showCard('calm'); return;
       }
     }
@@ -1768,6 +3579,7 @@
       world.visible = false;
       fxGroup.visible = false;
       if(roomBuilt) fxRoom.visible = false;
+      if(arenaRoom) arenaRoom.visible = false;
       if(whiteRoom) whiteRoom.visible = true;
       try{
         if(typeof playerRig !== 'undefined' && playerRig){
@@ -1786,6 +3598,9 @@
     if(stage === 'glitch'){
       const f = clamp(flashVal, 0, 1);
       bg = 0x160408; fc = 0x26060d; fd = .036; sun = .28 + f; hemi = .26 + f; amb = .2;
+    }else if(stage === 'arena'){
+      // the ending staircase, big room and white-door landing
+      bg = 0x07090c; fc = 0x0b0e12; fd = .012; sun = 0; hemi = 0; amb = .86;
     }else{
       // inside the two-room complex (arrive / showdown / run / caught)
       const f = clamp(flashVal, 0, 1) * .18;
@@ -1799,12 +3614,13 @@
     try{ ambient.intensity = amb; }catch(e){}
     try{ if(typeof underDustPoints !== 'undefined' && underDustPoints) underDustPoints.visible = (stage === 'glitch'); }catch(e){}
     if(whiteRoom) whiteRoom.visible = false;
-    const roomStage = (stage === 'arrive' || stage === 'showdown' || stage === 'run' || stage === 'caught');
+    const roomStage = (stage === 'arrive' || stage === 'showdown' || stage === 'run' || stage === 'caught' || stage === 'trap');
     // hide the blocky player rig in first-person scenes; the white room re-enables it above
     try{ if(typeof playerRig !== 'undefined' && playerRig) playerRig.visible = false; }catch(e){}
     world.visible = (stage === 'glitch');
     fxGroup.visible = false;
     if(roomBuilt) fxRoom.visible = roomStage;
+    if(arenaRoom) arenaRoom.visible = (stage === 'arena');
   }
 
   function setFov(f){
@@ -1837,9 +3653,9 @@
       camera.rotation.set(.05 + Math.sin(T * 19) * .07, -(A.yaw + j(4) * .13) - Math.PI / 2, Math.sin(T * 37) * .025, 'YXZ');
       setFov(78); return;
     }
-    // arrive / showdown / run / caught: first-person from the player's eyes
-    let px = player.x, py = 1.62, pz = player.y, roll = 0, fov = 74;
-    if(stage === 'run' && moving){
+    // arrive / showdown / run / arena / caught: first-person from the player's eyes
+    let px = player.x, py = 1.62 + (player.floorH || 0), pz = player.y, roll = 0, fov = 74;
+    if((stage === 'run' || stage === 'arena') && moving){
       py += Math.sin(totalT * (keys.shift ? 15 : 10)) * .04;
       fov += keys.shift ? 3 : 1.5;
     }
@@ -1849,12 +3665,14 @@
     }
     camera.position.set(px, py, pz);
     camera.up.set(0, 1, 0);
-    if(stage === 'caught' && darkRoot){
-      const k = ease(clamp(caughtT / .35, 0, 1));
+    if((stage === 'caught' || stage === 'trap') && darkRoot){
+      const isTrap = stage === 'trap';
+      const k = ease(clamp((isTrap ? trapT : caughtT) / .35, 0, 1));
       const ky = Math.atan2(darkRoot.position.z - player.y, darkRoot.position.x - player.x);
       let dyaw = ky - player.yaw; while(dyaw > Math.PI) dyaw -= Math.PI * 2; while(dyaw < -Math.PI) dyaw += Math.PI * 2;
       const cy = player.yaw + dyaw * k;
-      camera.rotation.set(player.pitch + (.5 - player.pitch) * k, -cy - Math.PI / 2, roll, 'YXZ');
+      const kp = isTrap ? .16 : .5;
+      camera.rotation.set(player.pitch + (kp - player.pitch) * k, -cy - Math.PI / 2, roll, 'YXZ');
     }else{
       camera.rotation.set(player.pitch, -player.yaw - Math.PI / 2, roll, 'YXZ');
     }
@@ -1865,13 +3683,17 @@
   function showCard(reason){
     if(stage === 'card') return;
     ensureDom();
-    cardReason = reason || 'calm';
+    const isBad = reason === 'fake';
+    cardReason = isBad ? 'fake' : (reason || 'calm');
     stage = 'card'; cues.clear(); moving = false; promptText = '';
-    whiteActive = true;
+    whiteActive = !isBad;
     if(promptEl){ promptEl.style.display = 'none'; promptEl.textContent = ''; }
     flashVal = 0; tintVal = 0; capT = 0; capHold = 0; lockHeld = false;
     if(lockGroup) lockGroup.visible = false;
-    if(darkRoot) darkRoot.visible = false;
+    resetJunctionBlocks();
+    if(isBad) hideTrapFx();
+    if(arenaRoom) arenaRoom.visible = false;
+    if(darkRoot) darkRoot.visible = !isBad && whiteActive && whiteDarkShown;
     if(brightRoot) brightRoot.visible = false;
     for(const r of rings){ r.life = 0; r.mesh.visible = false; }
     for(const s of sparks){ s.life = 0; s.mesh.visible = false; }
@@ -1884,21 +3706,33 @@
     if(fxEl) fxEl.style.display = 'none';
     const ov = $('endOv'), h = ov && ov.querySelector('h1'), et = $('endText');
     const cont = $('endContinueBtn'), ask = ov && ov.querySelector('.endAsk');
-    if(h) h.textContent = 'NO ESCAPE TO THIS REALITY';
-    const tail = 'There is no escape to this reality. The Jurassic Escape — and The Escape Series — ends here.';
-    if(et){
-      et.textContent = cardReason === 'panic'
-        ? 'You broke free, ran through the white door, and the white swallowed you whole. You run. You spin. You throw yourself at nothing until there is nothing left. ' + tail
-        : 'You broke free, ran through the white door, and waited. Thirty seconds of nothing. No Darklight. No Brightlight. Only you, and all that white. ' + tail;
+    const tail = 'The Jurassic Escape — and The Escape Series — ends here.';
+    if(isBad){
+      if(ov) ov.classList.add('jeBad');
+      if(h) h.textContent = 'BAD ENDING — THE WRONG WHITE DOOR';
+      if(et) et.textContent = 'You walked into a fake white door. A red cage slammed shut around you in the false hallway, and Darklight took his time torturing you. There is no escape this way. ' + tail;
+      if(cont) cont.style.display = 'none';
+      if(ask){ ask.style.display = 'none'; ask.textContent = 'Continue?'; }
+    }else{
+      if(ov) ov.classList.remove('jeBad');
+      if(h) h.textContent = 'THERE IS NO ESCAPE';
+      if(et){
+        const line = '\u201c' + WHITE_RETURN_LINE + '\u201d';
+        et.textContent = cardReason === 'panic'
+          ? 'You ran twenty hallways, climbed into the final room, destroyed Darklight with twenty bombs and went downstairs to the white door. You throw yourself around the white room — but it was never empty. Darklight rises out of the white and says: ' + line + ' There is no escape. ' + tail
+          : 'You ran twenty hallways, climbed into the final room, destroyed Darklight with twenty bombs and went downstairs to the white door. In the white room Darklight rises again and says: ' + line + ' There is no escape. ' + tail;
+      }
+      if(cont) cont.style.display = 'none';
+      if(ask){ ask.style.display = 'none'; ask.textContent = 'Continue?'; }
     }
-    if(cont) cont.style.display = 'none';
-    if(ask) ask.style.display = 'none';
     if(ov){ ov.classList.add('jeEnd'); ov.style.display = 'flex'; ov.classList.remove('closing'); }
-    try{ if(window.Jurassic && typeof Jurassic.setDone === 'function') Jurassic.setDone(true); }catch(e){}
     try{ if(typeof stopCrucifixAudio === 'function') stopCrucifixAudio(.08); }catch(e){}
-    try{ window.Achievements && window.Achievements.unlock && window.Achievements.unlock('jurassic_win'); }catch(e){}
-    try{ markSeriesComplete('jurassic'); }catch(e){}
-    try{ if(typeof slotsUnlocked !== 'undefined' && activeSlot > 0) saveSession(activeSlot); }catch(e){}
+    if(!isBad){
+      try{ if(window.Jurassic && typeof Jurassic.setDone === 'function') Jurassic.setDone(true); }catch(e){}
+      try{ window.Achievements && window.Achievements.unlock && window.Achievements.unlock('jurassic_win'); }catch(e){}
+      try{ markSeriesComplete('jurassic'); }catch(e){}
+      try{ if(typeof slotsUnlocked !== 'undefined' && activeSlot > 0) saveSession(activeSlot); }catch(e){}
+    }
     paused = true;
     updateDom();
   }
@@ -1907,11 +3741,12 @@
     if(stage === 'idle' && !fxEl) return;
     stage = 'idle'; T = 0; totalT = 0; roomT = 0; dlgT = 0; runT = 0; caughtT = 0; whiteT = 0;
     darkCrossTried = false; darkCrossT = 0;
+    cardReason = 'calm';
     try{ if(typeof stopCrucifixAudio === 'function') stopCrucifixAudio(.08); }catch(e){}
     cues = new Set();
     lockHeld = false; lockProgress = 0; lockBroken = false;
     entryLocked = false; whiteOpen = false; whiteOpenK = 0;
-    whiteActive = false; panicDist = 0; panicTurn = 0; lastYaw = 0;
+    whiteActive = false; whiteDarkShown = false; panicDist = 0; panicTurn = 0; lastYaw = 0;
     if(entrySeal) entrySeal.visible = false;
     shakeVal = 0; flashVal = 0; tintVal = 0; capT = 0; capHold = 0; promptText = '';
     runSnd.stop(.3); endSnd.stop(.5);
@@ -1928,9 +3763,11 @@
     if(vigEl) vigEl.style.opacity = '';
     if(fxGroup) fxGroup.visible = false;
     if(fxRoom) fxRoom.visible = false;
+    if(arenaRoom) arenaRoom.visible = false;
     if(whiteRoom) whiteRoom.visible = false;
+    resetChaseState();
+    resetArenaState();
     if(darkRoot) darkRoot.visible = false;
-    if(brightRoot) brightRoot.visible = false;
     try{ if(window.Jurassic && typeof Jurassic.setFranksVisible === 'function') Jurassic.setFranksVisible(true); }catch(e){}
     if(typeof world !== 'undefined' && world) world.visible = true;
     if(doorGroup) doorGroup.visible = false;
@@ -1941,20 +3778,24 @@
     fovNow = 74;
     const ov = $('endOv');
     if(ov && ov.classList.contains('jeEnd')){
-      ov.classList.remove('jeEnd');
+      ov.classList.remove('jeEnd', 'jeBad');
       ov.style.display = 'none';
+      const ask = ov.querySelector('.endAsk');
+      if(ask) ask.textContent = 'Continue?';
     }
+    if(ov) ov.classList.remove('jeBad');
   }
 
   function begin(){
     ensureDom();
     buildActors();
     buildFinalRoom();
+    buildArena();
     buildWhiteRoom();
     resetFinale();
-    // Anchor the opening glitch on the player's arrival spot at crossing 50.
-    if(!(isFinite(player.x) && isFinite(player.y) && player.x > 6 && player.x < 94 && player.y > 6 && player.y < 94)){
-      player.x = 50; player.y = 85; player.yaw = -Math.PI / 2;
+    // Anchor the opening glitch on the player's arrival spot at crossing 25.
+    if(!(isFinite(player.x) && isFinite(player.y) && player.x > 1 && player.x < 49 && player.y > 1 && player.y < 49)){
+      player.x = 25; player.y = 43; player.yaw = -Math.PI / 2;
     }
     A = {x: player.x, z: player.y, yaw: player.yaw};
     F = {x: Math.cos(A.yaw), z: Math.sin(A.yaw)};
@@ -1969,7 +3810,7 @@
     for(const r of rings){ r.life = 0; r.mesh.visible = false; }
     for(const s of sparks){ s.life = 0; s.mesh.visible = false; }
     resetActorsInRoom();
-    fxGroup.visible = false; fxRoom.visible = false; if(whiteRoom) whiteRoom.visible = false; world.visible = true;
+    fxGroup.visible = false; fxRoom.visible = false; if(arenaRoom) arenaRoom.visible = false; if(whiteRoom) whiteRoom.visible = false; world.visible = true;
     document.body.classList.add('jeActive', 'jeGlitch', 'jeCine');
     try{ if(window.Jurassic && typeof Jurassic.setDone === 'function') Jurassic.setDone(false); }catch(e){}
     try{ if(window.Jurassic && typeof Jurassic.setFranksVisible === 'function') Jurassic.setFranksVisible(false); }catch(e){}
@@ -1985,7 +3826,7 @@
     // silence the in-game bed; the run track starts when the player breaks free
     try{ if(typeof stopGameMusic === 'function') stopGameMusic(.8); }catch(e){}
     stage = 'glitch'; T = 0; totalT = 0; cues.clear();
-    cap('', 'CROSSING 50', 'sys', 1.3);
+    cap('', 'CROSSING 25', 'sys', 1.3);
     setPrompt('');
     updateDom();
     sfxZap(.5); sfxTone('sine', 52, 38, 1.8, .22);
@@ -2021,6 +3862,12 @@
     if(stage !== 'idle'){
       if(stage === 'caught'){ if(caughtT > .45) retryRun(); return; }
       if(lockHeld && (stage === 'showdown' || stage === 'run')){ struggle(.16); return; }
+      if(stage === 'run' && nearBomb){ collectBomb(); return; }
+      if(stage === 'arena'){
+        if(arenaPhase === 'standoff' && arenaNearBomb) collectArenaBombs();
+        else if(arenaPhase === 'armed') throwArenaBombs();
+        return;
+      }
       return;
     }
     return _jePrevInteract.apply(this, arguments);
@@ -2079,10 +3926,13 @@
   }, true);
 
   addEventListener('mousedown', function(e){
-    if(lockHeld && (stage === 'showdown' || stage === 'run') && e.button === 0) struggle(.13);
+    if(e.button !== 0) return;
+    if(lockHeld && (stage === 'showdown' || stage === 'run')){ struggle(.13); return; }
+    if(stage === 'run' && !lockHeld){ throwBomb(); return; }
+    if(stage === 'arena' && !lockHeld){ throwArenaBombs(); return; }
   }, true);
   canvas.addEventListener('click', function(){
-    if((stage === 'arrive' || stage === 'showdown' || stage === 'run' || stage === 'white') && document.pointerLockElement !== canvas){
+    if((stage === 'arrive' || stage === 'showdown' || stage === 'run' || stage === 'arena' || stage === 'white') && document.pointerLockElement !== canvas){
       try{ requestLock(); }catch(e){}
     }
   });
@@ -2094,9 +3944,18 @@
     retry: retryRun,
     struggle: function(amt){ struggle(amt == null ? .16 : amt); },
     get stage(){ return stage; },
+    get hall(){ return hallIndex; },
+    get hallCount(){ return HALL_COUNT; },
+    get barrier(){ return barrierBroken ? 'broken' : (barrierActive ? 'intact' : 'breaking'); },
+    get fakeDoors(){ return HALL_STUBS.map(st => ({ joint: st.joint, dir: st.dir, x: st.face.x + st.dx * STUB_LEN, z: st.face.z + st.dz * STUB_LEN, dx: st.dx, dz: st.dz })); },
+    get caged(){ return !!(trapCage && trapCage.visible); },
+    get badEnding(){ return stage === 'card' && cardReason === 'fake'; },
+    get trapTime(){ return trapT; },
+    get junctionBlocks(){ return JUNCTION_BLOCK.map(jb => ({ joint: jb.joint, used: jb.used, active: jb.active, t: +jb.t.toFixed(2) })); },
+    get chaseGap(){ return Math.hypot(chaseX - player.x, chaseZ - player.y); },
     get darkCrossTried(){ return darkCrossTried; },
     get time(){ return T; },
-    get roomTime(){ return stage === 'white' ? whiteT : (stage === 'caught' ? caughtT : (stage === 'run' ? runT : (stage === 'showdown' ? dlgT : roomT))); },
+    get roomTime(){ return stage === 'white' ? whiteT : (stage === 'caught' ? caughtT : (stage === 'trap' ? trapT : (stage === 'run' ? runT : (stage === 'showdown' ? dlgT : roomT)))); },
     get dlgTime(){ return dlgT; },
     get runTime(){ return runT; },
     get whiteTime(){ return whiteT; },
@@ -2106,6 +3965,33 @@
     get sound(){ return runSnd.playing() || endSnd.playing(); },
     get runSound(){ return runSnd.playing(); },
     get endingSound(){ return endSnd.playing(); },
+    get bombs(){ return bombsHeld; },
+    get bombsLeft(){ return bombPickups.filter(p => !p.taken).length; },
+    get bombHits(){ return bombHits; },
+    get bombStun(){ return bombStunT; },
+    get bombSlow(){ return bombSlowT; },
+    get nearBomb(){ return !!nearBomb; },
+    get playerProgress(){ return playerS; },
+    get chaseProgress(){ return chaseS; },
+    get chaseMode(){ return chaseMode; },
+    get chaseX(){ return chaseX; },
+    get chaseZ(){ return chaseZ; },
+    get pathLength(){ return PATH_LEN; },
+    get arenaPhase(){ return arenaPhase; },
+    get arenaTime(){ return arenaT; },
+    get arenaOrigin(){ return { x: ARENA_OX, z: ARENA_OZ }; },
+    get arenaBombs(){ return arenaBombPickups.length; },
+    get arenaBombsVisible(){ return arenaBombPickups.filter(b => b.group && b.group.visible).length; },
+    get arenaNearBomb(){ return !!arenaNearBomb; },
+    get arenaThrown(){ return arenaThrown; },
+    get arenaHits(){ return arenaHits; },
+    get arenaDarklightGone(){ return !!arenaDarklightGone; },
+    get arenaFloor(){ return arenaFloorAt(player.x, player.y); },
+    get whiteDarklight(){ return !!(whiteDarkShown && darkRoot && darkRoot.visible); },
+    throwBomb: throwBomb,
+    throwAllBombs: throwArenaBombs,
+    collectBomb: collectBomb,
+    collectAllBombs: collectArenaBombs,
     get active(){ return stage !== 'idle'; }
   };
 })();

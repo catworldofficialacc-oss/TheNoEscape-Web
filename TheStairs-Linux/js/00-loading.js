@@ -22,8 +22,8 @@
   let sceneIndex=0, lastStatus=-1, nextSwitch=0;
 
   const scenes=[
-    {id:'stairwell',src:'assets/loading/caves.jpg?v=2',label:'PREVIEW // THE STAIRWELL',tag:'THE DARK BELOW IS LISTENING'},
-    {id:'top',src:'assets/loading/horrid.jpg?v=2',label:'PREVIEW // LANDING 100 \u2014 THE TOP',tag:'IT HEARS EVERY STEP'}
+    {id:'stairwell',src:'assets/loading/stairs-landing.jpg?v=1',label:'PREVIEW // THE STAIRWELL',tag:'THE DARK BELOW IS LISTENING'},
+    {id:'maze',src:'assets/loading/stairs-maze.jpg?v=1',label:'PREVIEW // SERVICE FLOOR \u2014 THE MAZE',tag:'FIND THE GEARS. POWER THE LIFT.'}
   ];
   const statuses=[
     'Tuning the echo','Stilling the dust','Mapping the stairwell','Waking the top landing','Lighting the flashlight'

@@ -75,7 +75,7 @@ body[data-game="under"] #achOv{
   background:
     linear-gradient(90deg,rgba(4,5,7,.96) 0%,rgba(4,5,7,.86) 32%,rgba(4,5,7,.62) 72%,rgba(4,5,7,.7) 100%),
     linear-gradient(180deg,rgba(4,5,7,.55),rgba(4,5,7,0) 30%,rgba(4,5,7,.6)),
-    url("../assets/loading/horrid.jpg") center/cover no-repeat,
+    url("../assets/loading/stairs-maze.jpg") center/cover no-repeat,
     #050608;
 }
 #achOv .achOverlayCard{

@@ -82,6 +82,7 @@ function renderMenu(){
 }
 function serializeState(){
   return{v:1,saved:Date.now(),room,minRoom,gold,hasCross,pickaxes,cross:{...cross},flashCharge,flashOn,flashAnim,flashAnimDir,held,introSeen,
+    stairFloorCarried:(window.StairsFloors?window.StairsFloors.carried:0),
     nextRush,nextAmb,rushRuns,ambRuns,crP,crTouchT,player:{...player},rush:{...rush},amb:{...amb},current:snapshotRoom(),
     cache:[...roomCache].map(([k,v])=>[k,v]),encounterDone:[...encounterDone],
     hidden:hidden?{x:hidden.x,y:hidden.y,level:hidden.level||0,frontYaw:hidden.frontYaw,camYaw:hidden.camYaw}:null,
@@ -100,6 +101,7 @@ function applyState(s){
   for(const [k,v] of [...roomCache])if(v&&(v.cols>24||!v.shape))roomCache.delete(k);
   encounterDone=new Set(s.encounterDone||[]);if(!s.encounterDone)for(let i=1;i<=room;i++)encounterDone.add(i);
   started=true;dead=false;hidden=null;paused=false;menuOn=false;menuFromTitle=false;autoSaveT=0;
+  if(window.StairsFloors)window.StairsFloors.carried=typeof s.stairFloorCarried==="number"?s.stairFloorCarried:0;
   $("dead").style.display="none";$("menuOv").style.display="none";$("start").style.display="none";
   if(s.current.cols>24||!s.current.shape){generate();roomCache.set(room,snapshotRoom())}
   else restoreRoom(s.current);

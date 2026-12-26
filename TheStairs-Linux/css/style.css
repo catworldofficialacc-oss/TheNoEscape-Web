@@ -177,7 +177,7 @@ body.secretUnlocked #layoutGear{display:block}
   filter:brightness(.62) saturate(.95) contrast(1.05);
   animation:menuDrift 26s ease-in-out infinite alternate;
 }
-body[data-game="under"] #start .menuShot{filter:brightness(.78) saturate(.9) contrast(1.08)}
+body[data-game="under"] #start .menuShot{filter:brightness(.98) saturate(1.05) contrast(1.04)}
 @keyframes menuDrift{
   from{transform:scale(1.02) translate3d(-.4%,-.2%,0)}
   to{transform:scale(1.09) translate3d(.6%,.5%,0)}
@@ -294,7 +294,7 @@ body[data-game="under"] #howOv{
   background:
     linear-gradient(90deg,rgba(4,5,7,.96) 0%,rgba(4,5,7,.86) 32%,rgba(4,5,7,.6) 70%,rgba(4,5,7,.68) 100%),
     linear-gradient(180deg,rgba(4,5,7,.55),rgba(4,5,7,0) 30%,rgba(4,5,7,.6)),
-    url("../assets/loading/horrid.jpg") center/cover no-repeat,
+    url("../assets/loading/stairs-maze.jpg") center/cover no-repeat,
     #050608;
 }
 #menuOv .card,#settingsOv .card,#howOv .card{
@@ -403,7 +403,7 @@ body[data-game="under"] #howOv{
 body[data-game="under"] #quitOv{
   background:
     linear-gradient(180deg,rgba(4,5,7,.9),rgba(4,5,7,.95)),
-    url("../assets/loading/horrid.jpg") center/cover no-repeat,
+    url("../assets/loading/stairs-maze.jpg") center/cover no-repeat,
     #050608;
 }
 #quitOv .card{

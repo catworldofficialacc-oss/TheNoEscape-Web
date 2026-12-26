@@ -177,6 +177,13 @@ function draw3D(dt=.016){
       camera.position.z+=rand(-cs,cs);
       camera.rotation.z+=rand(-.015,.015)*rumbleLv;
     }
+    if(window.__stairsElevCam){
+      const ec=window.__stairsElevCam;
+      camera.position.x+=ec.x||0;
+      camera.position.y+=ec.y||0;
+      camera.position.z+=ec.z||0;
+      camera.rotation.z+=ec.roll||0;
+    }
   }
 
   let flick=(rush.state==="warn"||amb.state==="warn")?(Math.sin(clock*55)>0?1:.08):1;

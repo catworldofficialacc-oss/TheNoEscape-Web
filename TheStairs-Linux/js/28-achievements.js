@@ -160,6 +160,20 @@
       icon:'?',
       img:'assets/achievements/wait-what.png',
       cls:'horrid'
+    },
+    burnt_place: {
+      id:'burnt_place',
+      name:'Burnt Place',
+      desc:'You burned a service floor with the incinerator lever for the first time',
+      icon:'B',
+      cls:'horrid'
+    },
+    the_following: {
+      id:'the_following',
+      name:'The Following',
+      desc:'You survived a floor from the Follower for the first time',
+      icon:'F',
+      cls:'ambush'
     }
   };
 

@@ -1,4 +1,4 @@
-/* The Jurassic Escape — the surface: 50 crossings of jungle (140 ft each,
+/* The Jurassic Escape — the surface: 25 crossings of jungle (280 ft each,
    7,000 ft total), grass, trees, hide tables, a boundary wall, a centre pole
    that points at the next room, and a compass that points at the next room
    too. Frank is a legless sky dinosaur who hunts every 30–60 seconds: when
@@ -9,19 +9,21 @@
   'use strict';
 
   const J = {
-    cols: 100,
-    rows: 100,
-    minX: 4,
-    maxX: 96,
-    minZ: 4,
-    maxZ: 96,
-    spawnX: 50,
-    spawnZ: 84,
-    treeCount: 84,
+    cols: 50,
+    rows: 50,
+    minX: 2,
+    maxX: 48,
+    minZ: 2,
+    maxZ: 48,
+    centerX: 25,
+    centerZ: 25,
+    spawnX: 25,
+    spawnZ: 36,
+    treeCount: 28,
     tablesPerRoom: 8,
     franksPerRoom: 3,
-    crossings: 50,
-    feetPerCrossing: 140,
+    crossings: 25,
+    feetPerCrossing: 280,
     totalFeet: 7000,
     // Frank hunts every 30–60 seconds; his growl is your warning.
     attackMin: 30,
@@ -29,9 +31,10 @@
     growlDur: 4.2,
     strikeDur: 0.95,
     leaveDur: 1.6,
-    // The arena is 100 world units across and represents one 140 ft crossing.
-    feetPerUnit: 1.4
+    // The arena is 50 world units across and represents one 280 ft crossing.
+    feetPerUnit: 5.6
   };
+  const CX = J.centerX, CZ = J.centerZ;
 
   // 0 = N, 1 = E, 2 = S, 3 = W.
   const DIRS = [
@@ -48,7 +51,7 @@
   let jSun = null, jHemi = null;
   let jGrassTex = null;
   let jMats = null, jGeo = null;
-  let jCross = 1;          // current crossing, 1..50
+  let jCross = 1;          // current crossing, 1..25
   let jExit = 0;           // direction of the gate to the next crossing
   let jPrevExit = -1;      // direction we travelled to get here
   let jDone = false;
@@ -60,9 +63,46 @@
   let jHudTick = 0;
   let jAttack = {state:'cooldown', t:45, frank:null, from:null, hit:false, done:false};
   let jPickup = null;
-  let jCaught = false, jCaughtT = 0;
+  let jCaught = false, jCaughtT = 0, jCaughtBy = '';
   let jGrowlNodes = null;
   let jOverlayReady = false;
+
+  /* The blind giant: appears at one of crossings 7–9, chases the player every
+     crossing, and trips at crossing 15 where it is left behind. Frank is
+     paused while the giant is chasing. */
+  const GIANT = {
+    firstCross: 7,
+    lastStartCross: 9,
+    tripCross: 15,
+    speed: 4.15,
+    catchDist: 1.75,
+    grace: 1.15,
+    spawnGrace: 2.0,
+    spawnOff: 3.0,
+    bodyRadius: 0.95,
+    stepInterval: 0.52,
+    tripMin: 3.2,
+    tripMax: 5.2,
+    tripFall: 0.55,
+    tripImpact: 0.3,
+    caughtHold: 2.6,
+    scale: 1.55,
+    lieLift: 1.12
+  };
+  let jGiant = {
+    spawnCross: 0,
+    state: 'idle',          // idle | chase | tripped | done
+    cross: 0,
+    x: 0, z: 0, yaw: 0,
+    grace: 0, tripT: 0, tripArmed: false,
+    walkT: 0, stepT: 0,
+    tripAnim: 0, tripImpacted: false, tripSide: 1, trippedAt: 0,
+    restorePending: false, pendingPlace: false,
+    justSpawned: false, justFinished: false, shakeOwned: false,
+    group: null, tilt: null, legN: null, legS: null,
+    eyeGlowMat: null, headMat: null, auraMat: null, ringMat: null,
+    aura: null, ring: null
+  };
 
   function jInitLights(){
     if(!jSun){
@@ -154,20 +194,25 @@
     return d;
   }
   function jGatePoint(dir){
-    if(dir === 0) return {x:50, z:J.minZ};
-    if(dir === 1) return {x:J.maxX, z:50};
-    if(dir === 2) return {x:50, z:J.maxZ};
-    return {x:J.minX, z:50};
+    if(dir === 0) return {x:CX, z:J.minZ};
+    if(dir === 1) return {x:J.maxX, z:CZ};
+    if(dir === 2) return {x:CX, z:J.maxZ};
+    return {x:J.minX, z:CZ};
   }
   function jEntrySide(){
     return jPrevExit >= 0 ? (jPrevExit + 2) % 4 : 2; // first crossing enters from the south
   }
   function jEntrySpawn(){
     const side = jEntrySide();
-    if(side === 0) return {x:50, z:J.minZ + 7, yaw:Math.PI/2};
-    if(side === 1) return {x:J.maxX - 7, z:50, yaw:Math.PI};
-    if(side === 2) return {x:50, z:J.maxZ - 7, yaw:-Math.PI/2};
-    return {x:J.minX + 7, z:50, yaw:0};
+    if(side === 0) return {x:CX, z:J.minZ + 5, yaw:Math.PI/2};
+    if(side === 1) return {x:J.maxX - 5, z:CZ, yaw:Math.PI};
+    if(side === 2){
+      // The first crossing's stairwell sits on the south wall, so keep the
+      // retry spawn in front of it instead of inside its blocker.
+      if(jCross === 1) return {x:J.spawnX, z:J.spawnZ, yaw:-Math.PI/2};
+      return {x:CX, z:J.maxZ - 5, yaw:-Math.PI/2};
+    }
+    return {x:J.minX + 5, z:CZ, yaw:0};
   }
 
   function jSignTexture(title, sub, arrow){
@@ -212,7 +257,7 @@
     t.encoding = THREE.sRGBEncoding;
     const m = new THREE.SpriteMaterial({map:t, transparent:true, depthWrite:false});
     const s = new THREE.Sprite(m);
-    s.scale.set(4.4, 1.4, 1);
+    s.scale.set(2.8, 0.9, 1);
     return s;
   }
 
@@ -263,7 +308,7 @@
   }
 
   function jBoundaryWall(){
-    const h = 4.6, seg = 4;
+    const h = 4.6, seg = (J.maxX - J.minX) / 23;
     for(let x=J.minX; x<=J.maxX; x+=seg){
       for(const z of [J.minZ, J.maxZ]){
         box(jMats.stone, x, 1.15, z, seg+0.15, 2.3, 1.45);
@@ -333,8 +378,8 @@
 
     // Sign over the gate.
     const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 2.0),
-      new THREE.MeshBasicMaterial({map:jSignTexture('NEXT ROOM', (jCross < J.crossings ? '140 FT' : 'THE OUTSIDE'), true), fog:false, side:THREE.DoubleSide})
+      new THREE.PlaneGeometry(3.8, 1.35),
+      new THREE.MeshBasicMaterial({map:jSignTexture('NEXT ROOM', (jCross < J.crossings ? '280 FT' : 'THE OUTSIDE'), true), fog:false, side:THREE.DoubleSide})
     );
     sign.position.set(p.x, 4.75, p.z);
     if(horizontal){
@@ -368,7 +413,7 @@
   }
 
   function jStairwellHead(){
-    const x = J.spawnX, z = 92;
+    const x = J.spawnX, z = J.maxZ - 4;
     box(jMats.concrete, x, 0.06, z, 9, 0.12, 8);
     box(jMats.stoneDark, x, 0.08, z, 3.6, 0.1, 3.6);
     box(jMats.concrete, x-3.4, 0.65, z, 0.5, 1.3, 6.6);
@@ -393,13 +438,13 @@
   /* ------------------------------------------------------- the centre pole */
   function jBuildPole(){
     const p = jGatePoint(jExit);
-    const dx = p.x - 50, dz = p.z - 50;
+    const dx = p.x - CX, dz = p.z - CZ;
     const len = Math.hypot(dx, dz) || 1;
     const ux = dx/len, uz = dz/len;
     const angle = Math.atan2(-dz, dx); // local +X -> direction of the gate
 
     const g = new THREE.Group();
-    g.position.set(50, 0, 50);
+    g.position.set(CX, 0, CZ);
     world.add(g);
 
     // Base and tall pole.
@@ -432,13 +477,13 @@
     g.add(glow);
 
     // Billboard sign that always faces the player.
-    const label = jLabelSprite('NEXT ROOM', '140 FT · ' + DIRS[jExit].key, '#d8ff9a');
-    label.position.set(50, 8.15, 50);
+    const label = jLabelSprite('NEXT ROOM', '280 FT · ' + DIRS[jExit].key, '#d8ff9a');
+    label.position.set(CX, 8.15, CZ);
     world.add(label);
 
     // Flat arrow on the ground at the pole's foot.
     const gArrow = new THREE.Group();
-    gArrow.position.set(50, 0.06, 50);
+    gArrow.position.set(CX, 0.06, CZ);
     gArrow.rotation.y = angle;
     const gShaft = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.04, 0.7), jMats.arrow);
     gShaft.position.x = 2.1;
@@ -450,10 +495,11 @@
     world.add(gArrow);
 
     // Dirt path from the pole toward the gate.
-    jTrail(50, 50, 50 + ux*42, 50 + uz*42, 3.4);
+    const trailEnd = Math.max(4, len - 4);
+    jTrail(CX, CZ, CX + ux*trailEnd, CZ + uz*trailEnd, 2.6);
 
-    jColliders.push({x:50, z:50, r:1.1});
-    jPole = {x:50, z:50, dir:jExit, angle:angle};
+    jColliders.push({x:CX, z:CZ, r:1.1});
+    jPole = {x:CX, z:CZ, dir:jExit, angle:angle};
   }
 
   /* --------------------------------------------------------------- tables */
@@ -635,7 +681,7 @@
     world.add(g);
 
     const label = jLabelSprite('FRANK', '', '#ffc6a8');
-    label.scale.set(4.0, 1.28, 1);
+    label.scale.set(2.4, 0.78, 1);
     label.position.set(x, baseY + 5.8*s, z);
     world.add(label);
 
@@ -720,10 +766,22 @@
     }
   }
 
+  function jSetCaughtOverlay(title, text){
+    jEnsureOverlay();
+    const ov = document.getElementById('jCaught');
+    if(!ov) return;
+    const t = ov.querySelector('.jcTitle');
+    const x = ov.querySelector('.jcText');
+    if(t) t.textContent = title;
+    if(x) x.textContent = text;
+    ov.style.display = 'flex';
+  }
+
   function jGrabbed(){
     if(jCaught || jDone) return;
     jCaught = true;
     jCaughtT = 0;
+    jCaughtBy = 'frank';
     jGrowlStop();
     hidden = null;
     moving = false;
@@ -740,18 +798,36 @@
       o.connect(gg); gg.connect(masterGain);
       o.start(now); o.stop(now + .55);
     }catch(e){}
-    jEnsureOverlay();
-    const ov = document.getElementById('jCaught');
-    if(ov) ov.style.display = 'flex';
+    jSetCaughtOverlay('FRANK GOT YOU',
+      'He reached down from the sky and grabbed you with his hand. ' +
+      'When you hear his growl, hide under a table and stay still until he leaves.');
     document.body.classList.remove('frankWarn');
     say('Frank grabbed you from the sky!', 2.2);
   }
 
+  function jGrabbedByGiant(){
+    if(jCaught || jDone) return;
+    jCaught = true;
+    jCaughtT = 0;
+    jCaughtBy = 'giant';
+    hidden = null;
+    moving = false;
+    try{ stepSnd(false); }catch(e){}
+    jGiantCatchSound();
+    jSetCaughtOverlay('THE BLIND GIANT GOT YOU',
+      'It barrelled into you in the dark. You scramble back to the start of the crossing — ' +
+      'it is still behind you. Sprint with Shift to stay ahead of it.');
+    document.body.classList.remove('frankWarn');
+    say('The blind giant caught you!', 2.2);
+  }
+
   function jTickCaught(dt){
     jCaughtT += dt;
-    if(jCaughtT < 2.6) return;
+    if(jCaughtT < GIANT.caughtHold) return;
+    const by = jCaughtBy || 'frank';
     jCaught = false;
     jCaughtT = 0;
+    jCaughtBy = '';
     const ov = document.getElementById('jCaught');
     if(ov) ov.style.display = 'none';
     const spawn = jEntrySpawn();
@@ -765,13 +841,27 @@
     trail = [{x:player.x, y:player.y, level:0, t:clock}];
     lpx = player.x; lpy = player.y;
     hidden = null;
-    jResetAttack();
-    say('Frank flung you back to the edge of the crossing. When you hear him growl, hide under a table.', 4.5);
+    if(by === 'giant'){
+      if(jGiant.state === 'chase'){
+        jGiantPlaceAtEntry(GIANT.grace + 0.35);
+        if(jCross === GIANT.tripCross){
+          jGiantArmTripIfNeeded();
+          if(jGiant.tripArmed) jGiant.tripT = Math.max(jGiant.tripT, rand(2.8, 4.2));
+        }
+      }
+      say('The blind giant threw you back to the start of the crossing. Keep running — it is still coming!', 4.5);
+    }else{
+      jResetAttack();
+      say('Frank flung you back to the edge of the crossing. When you hear him growl, hide under a table.', 4.5);
+    }
     hud();
   }
 
   function jFrankStatus(){
-    if(jCaught) return 'FRANK GOT YOU';
+    if(jCaught) return jCaughtBy === 'giant' ? 'THE BLIND GIANT GOT YOU' : 'FRANK GOT YOU';
+    if(jGiant.state === 'chase') return 'BLIND GIANT CHASING — RUN!';
+    if(jGiant.state === 'tripped' && jCross <= GIANT.tripCross) return 'THE BLIND GIANT TRIPPED!';
+    if(jGiantPausesFrank()) return 'Frank is quiet';
     if(jAttack.state === 'cooldown') return 'Frank in ' + Math.max(1, Math.ceil(jAttack.t)) + 's';
     if(jAttack.state === 'growl') return 'FRANK GROWLING — HIDE UNDER A TABLE!';
     if(jAttack.state === 'strike') return 'FRANK IS GRABBING!';
@@ -850,7 +940,16 @@
     const time = clock;
     const A = jAttack, f = A.frank;
     if(f && f.banished){ jResetAttack(); return; }
-    document.body.classList.toggle('frankWarn', A.state === 'growl');
+    // The blind giant takes over the hunt while it is chasing: freeze Frank's
+    // attack clock and cancel any growl that was already in progress.
+    const giantPause = jGiantPausesFrank();
+    if(giantPause){
+      if(A.state !== 'cooldown' || A.frank || A.hit) jResetAttack();
+      else jGrowlStop();
+      document.body.classList.remove('frankWarn');
+    }else{
+      document.body.classList.toggle('frankWarn', A.state === 'growl');
+    }
 
     // Every Frank who is not the current attacker keeps circling high above.
     for(const fr of jFranks){
@@ -869,6 +968,7 @@
       fr.label.position.set(g.position.x, g.position.y + 5.8 * fr.s, g.position.z);
       fr.label.visible = true;
     }
+    if(giantPause) return;
 
     if(A.state === 'cooldown'){
       A.t -= dt;
@@ -895,7 +995,7 @@
       if(A.t <= 0){
         A.state = 'strike';
         A.t = J.strikeDur;
-        A.hit = !hidden; // only being under a table saves you
+        A.hit = !hidden; // table saves you
         A.done = false;
         if(A.hit) say('Frank reaches down from the sky!', 0.9);
         else say('Frank\u2019s hand swipes under the table — he cannot reach you!', 1.8);
@@ -957,6 +1057,596 @@
     return Math.hypot(px-(x0+dx*t), pz-(z0+dz*t));
   }
 
+  /* ------------------------------------------------------ the blind giant */
+  let jGiantNoiseBuf = null;
+
+  function jGiantPickSpawn(){
+    jGiant.spawnCross = GIANT.firstCross + Math.floor(Math.random() * (GIANT.lastStartCross - GIANT.firstCross + 1));
+  }
+
+  function jGiantEnsureMesh(){
+    if(jGiant.group) return jGiant.group;
+    const black = new THREE.MeshLambertMaterial({color:0x101014, emissive:0x050507});
+    const blackDark = new THREE.MeshLambertMaterial({color:0x08080b, emissive:0x020203});
+    const eyeMat = new THREE.MeshBasicMaterial({color:0xffffff, fog:false});
+    const eyeGlowMat = new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.35, depthWrite:false, blending:THREE.AdditiveBlending, fog:false});
+    const bandage = new THREE.MeshBasicMaterial({color:0xe3d8be, fog:false});
+    const auraMat = new THREE.MeshBasicMaterial({color:0xff2a18, transparent:true, opacity:0, depthWrite:false, side:THREE.BackSide, fog:false});
+    const ringMat = new THREE.MeshBasicMaterial({color:0xff3a20, transparent:true, opacity:.35, depthWrite:false, fog:false});
+
+    const g = new THREE.Group();
+    const tilt = new THREE.Group();
+    g.add(tilt);
+
+    // Red aura and ground ring flare up when the giant hears and locks onto you.
+    const aura = sph(auraMat, 0, 1.02, 0, 1.35, g);
+    aura.visible = false;
+    aura.renderOrder = -1;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, .06, 6, 32), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = .07;
+    ring.renderOrder = 2;
+    ring.visible = false;
+    g.add(ring);
+
+    // Giant round cat head with oversized cone ears and burning white eyes.
+    const head = sph(black, 0, 1.08, 0, 1, tilt);
+    head.scale.set(1.15, 1, .98);
+    for(const z of [-.68, .68]){
+      const ear = new THREE.Mesh(coneG, black);
+      ear.scale.set(2.3, 1.9, 2.3);
+      ear.position.set(-.05, 1.9, z);
+      ear.rotation.x = z > 0 ? .3 : -.3;
+      tilt.add(ear);
+    }
+    for(const z of [-.46, .46]){
+      const halo = sph(eyeGlowMat, .98, 1.14, z, .38, tilt);
+      halo.renderOrder = 2;
+      const eyeball = sph(eyeMat, 1.02, 1.14, z, .27, tilt);
+      eyeball.renderOrder = 3;
+      const pupil = box(blackDark, 1.245, 1.14, z, .05, .30, .085, tilt);
+      pupil.renderOrder = 4;
+    }
+    const wrap = box(bandage, .84, 1.66, 0, .09, .17, 1.25, tilt);
+    wrap.renderOrder = 3;
+
+    // Heavy little body, swinging arms and stomping feet.
+    const body = sph(black, -.12, .42, 0, 1, tilt);
+    body.scale.set(.9, .78, .8);
+    const legN = new THREE.Group();
+    legN.position.set(-.12, 0, .48);
+    tilt.add(legN);
+    box(blackDark, 0, .16, 0, .56, .44, .46, legN);
+    const legS = new THREE.Group();
+    legS.position.set(-.12, 0, -.48);
+    tilt.add(legS);
+    box(blackDark, 0, .16, 0, .56, .44, .46, legS);
+
+    g.scale.setScalar(GIANT.scale);
+    g.visible = false;
+    jGiant.group = g;
+    jGiant.tilt = tilt;
+    jGiant.legN = legN;
+    jGiant.legS = legS;
+    jGiant.eyeGlowMat = eyeGlowMat;
+    jGiant.headMat = black;
+    jGiant.auraMat = auraMat;
+    jGiant.ringMat = ringMat;
+    jGiant.aura = aura;
+    jGiant.ring = ring;
+    return g;
+  }
+
+  function jGiantAttach(){
+    const g = jGiantEnsureMesh();
+    if(g.parent !== world) world.add(g);
+    g.visible = true;
+  }
+
+  function jGiantDetach(){
+    const g = jGiant.group;
+    if(!g) return;
+    g.visible = false;
+    if(g.parent) g.parent.remove(g);
+  }
+
+  function jGiantSetShake(v){
+    try{ under150ShakeLevel = Math.max(0, v || 0); }catch(e){}
+    jGiant.shakeOwned = (v || 0) > 0.0001;
+  }
+  function jGiantClearShake(){
+    if(jGiant.shakeOwned || (typeof under150ShakeLevel === 'number' && under150ShakeLevel > 0)){
+      try{ under150ShakeLevel = 0; }catch(e){}
+    }
+    jGiant.shakeOwned = false;
+  }
+
+  function jGiantTone(f0, f1, dur, vol, type, delay){
+    try{
+      if(AC.state === 'suspended') AC.resume();
+      const now = AC.currentTime + (delay || 0);
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(Math.max(1, f0), now);
+      if(f1 != null) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), now + dur);
+      g.gain.setValueAtTime(.0001, now);
+      g.gain.exponentialRampToValueAtTime(Math.max(.0002, vol), now + Math.min(.05, dur * .2));
+      g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+      o.connect(g); g.connect(masterGain);
+      o.start(now); o.stop(now + dur + .05);
+    }catch(e){}
+  }
+  function jGiantNoise(dur, vol, cutoff, delay){
+    try{
+      if(AC.state === 'suspended') AC.resume();
+      if(!jGiantNoiseBuf){
+        const sr = AC.sampleRate, len = Math.max(1, Math.floor(sr));
+        jGiantNoiseBuf = AC.createBuffer(1, len, sr);
+        const d = jGiantNoiseBuf.getChannelData(0);
+        let last = 0;
+        for(let i = 0; i < len; i++){
+          last = last + .18 * (Math.random() * 2 - 1);
+          d[i] = last * .85;
+        }
+      }
+      const now = AC.currentTime + (delay || 0);
+      const src = AC.createBufferSource();
+      src.buffer = jGiantNoiseBuf;
+      const lp = AC.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = cutoff || 240;
+      const g = AC.createGain();
+      g.gain.setValueAtTime(.0001, now);
+      g.gain.exponentialRampToValueAtTime(Math.max(.0002, vol), now + Math.min(.05, dur * .25));
+      g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+      src.connect(lp); lp.connect(g); g.connect(masterGain);
+      src.start(now, Math.random() * .25);
+      src.stop(now + dur + .05);
+    }catch(e){}
+  }
+  function jGiantSpawnSound(){
+    jGiantTone(88, 36, 1.15, .34, 'sawtooth');
+    jGiantTone(52, 28, 1.4, .26, 'sine', .05);
+    jGiantNoise(1.25, .30, 190);
+  }
+  function jGiantStepSound(){
+    jGiantTone(58, 29, .32, .17, 'sine');
+    jGiantNoise(.20, .09, 180);
+  }
+  function jGiantCrashSound(){
+    jGiantTone(96, 24, .6, .30, 'square');
+    jGiantTone(46, 22, .8, .32, 'sine', .04);
+    jGiantNoise(.7, .45, 480);
+  }
+  function jGiantCatchSound(){
+    jGiantTone(175, 38, .45, .28, 'square');
+    jGiantTone(54, 26, .5, .25, 'sine');
+    jGiantNoise(.36, .22, 300);
+  }
+
+  function jGiantPlaceAtEntry(grace){
+    const side = jEntrySide();
+    let x, z;
+    if(side === 0){ x = CX; z = J.minZ + GIANT.spawnOff; }
+    else if(side === 1){ x = J.maxX - GIANT.spawnOff; z = CZ; }
+    else if(side === 2){ x = CX; z = J.maxZ - GIANT.spawnOff; }
+    else { x = J.minX + GIANT.spawnOff; z = CZ; }
+    // Keep the giant's spawn clear of a collider if one happens to sit there.
+    for(let i = 0; i < 10 && jGiantBlocked(x, z); i++){
+      x += (CX - x) * .12;
+      z += (CZ - z) * .12;
+    }
+    jGiant.x = x;
+    jGiant.z = z;
+    const dx = (typeof player !== 'undefined' ? player.x : CX) - x;
+    const dz = (typeof player !== 'undefined' ? player.y : CZ) - z;
+    if(Math.abs(dx) + Math.abs(dz) > .001) jGiant.yaw = Math.atan2(-dz, dx);
+    jGiant.grace = Math.max(0, grace || 0);
+    jGiant.stepT = 0;
+  }
+
+  function jGiantArmTripIfNeeded(){
+    if(jCross === GIANT.tripCross && jGiant.state === 'chase' && !jGiant.tripArmed){
+      jGiant.tripT = rand(GIANT.tripMin, GIANT.tripMax);
+      jGiant.tripArmed = true;
+    }
+  }
+
+  function jGiantPausesFrank(){
+    return jGiant.state === 'chase' ||
+      (jGiant.state === 'tripped' && jCross <= GIANT.tripCross);
+  }
+  function jGiantPauseFranksForGiant(){
+    if(jAttack.state !== 'cooldown' || jAttack.frank || jAttack.hit){
+      jResetAttack();
+    }else{
+      jGrowlStop();
+    }
+    document.body.classList.remove('frankWarn');
+  }
+
+  function jSyncGiantUi(){
+    const on = (jGiant.state === 'chase' ||
+      (jGiant.state === 'tripped' && jCross <= GIANT.tripCross)) &&
+      typeof started !== 'undefined' && started && !menuOn && !paused && !dead && typeof jDone !== 'undefined' && !jDone;
+    try{ document.body.classList.toggle('giantChase', !!on); }catch(e){}
+  }
+
+  function jAngleLerp(a, b, t){
+    let d = b - a;
+    while(d > Math.PI) d -= Math.PI * 2;
+    while(d < -Math.PI) d += Math.PI * 2;
+    return a + d * Math.min(1, Math.max(0, t));
+  }
+
+  function jGiantBlocked(x, z){
+    const r = GIANT.bodyRadius;
+    if(x < J.minX + r || x > J.maxX - r || z < J.minZ + r || z > J.maxZ - r) return true;
+    for(const b of jBlockers){
+      const pad = r * .55;
+      if(x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad) return true;
+    }
+    for(const c of jColliders){
+      if(Math.hypot(x - c.x, z - c.z) < c.r + r * .6) return true;
+    }
+    return false;
+  }
+
+  function jGiantTryStep(dx, dz, step){
+    if(step <= .0001) return {moved:false, ux:dx, uz:dz};
+    const angles = [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8];
+    for(const a of angles){
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const ux = dx * ca - dz * sa;
+      const uz = dx * sa + dz * ca;
+      const nx = jGiant.x + ux * step, nz = jGiant.z + uz * step;
+      if(!jGiantBlocked(nx, nz)){
+        jGiant.x = nx; jGiant.z = nz;
+        return {moved:true, ux, uz};
+      }
+    }
+    // Try sliding along one axis before giving up this frame.
+    if(!jGiantBlocked(jGiant.x + dx * step, jGiant.z)){
+      jGiant.x += dx * step;
+      return {moved:true, ux:1, uz:0};
+    }
+    if(!jGiantBlocked(jGiant.x, jGiant.z + dz * step)){
+      jGiant.z += dz * step;
+      return {moved:true, ux:0, uz:1};
+    }
+    return {moved:false, ux:dx, uz:dz};
+  }
+
+  function jGiantUpdateVisual(dt, snap){
+    const g = jGiant, root = g.group, tilt = g.tilt;
+    if(!root || !tilt) return;
+    root.position.set(g.x, 0, g.z);
+    root.rotation.y = g.yaw;
+    if(g.state === 'tripped'){
+      const k = clamp(g.tripAnim / GIANT.tripFall, 0, 1);
+      const e = k * k * (3 - 2 * k);
+      let bounce = 0;
+      if(g.tripImpacted && g.tripAnim > GIANT.tripFall){
+        const bt = g.tripAnim - GIANT.tripFall;
+        bounce = Math.max(0, Math.sin(bt * 14) * Math.exp(-bt * 6)) * .16;
+      }
+      tilt.rotation.z = -0.5 * Math.PI * g.tripSide * e;
+      tilt.rotation.x = 0;
+      tilt.position.y = GIANT.lieLift * e + bounce;
+      if(g.legN){ g.legN.position.x = -.12 - .25 * e; g.legN.position.y = .10 * e; }
+      if(g.legS){ g.legS.position.x = -.12 + .25 * e; g.legS.position.y = .10 * e; }
+    }else{
+      const ph = g.walkT;
+      tilt.rotation.z = 0;
+      tilt.rotation.x = Math.sin(ph) * .06;
+      tilt.position.y = Math.abs(Math.sin(ph)) * .07;
+      if(g.legN){
+        const n = Math.sin(ph);
+        g.legN.position.x = -.12 + n * .22;
+        g.legN.position.y = Math.max(0, n) * .12;
+      }
+      if(g.legS){
+        const s = Math.sin(ph + Math.PI);
+        g.legS.position.x = -.12 + s * .22;
+        g.legS.position.y = Math.max(0, s) * .12;
+      }
+    }
+    if(g.eyeGlowMat) g.eyeGlowMat.opacity = .30 + .12 * Math.sin(clock * 7);
+    // Red warning glow: dim ring while stalking during the spawn grace, full
+    // aura/pulse once it actually hears and chases you.
+    const hearing = g.state === 'chase' && g.grace <= 0;
+    const pulse = .5 + .5 * Math.sin(clock * 9);
+    if(g.aura){
+      g.aura.visible = hearing;
+      if(g.auraMat) g.auraMat.opacity = hearing ? .34 + .16 * pulse : 0;
+    }
+    if(g.ring){
+      g.ring.visible = g.state === 'chase' || g.state === 'tripped';
+      if(g.ringMat) g.ringMat.opacity = hearing ? .60 + .22 * pulse : (g.state === 'tripped' ? Math.max(0, .25 - g.tripAnim * .12) : .28);
+    }
+    if(g.headMat && g.headMat.emissive) g.headMat.emissive.setHex(hearing ? 0x2a1a18 : 0x050507);
+    root.visible = true;
+  }
+
+  function jGiantBeginChase(){
+    jGiant.state = 'chase';
+    jGiant.cross = jCross;
+    jGiant.pendingPlace = false;
+    jGiant.restorePending = false;
+    jGiant.walkT = 0;
+    jGiant.stepT = 0;
+    jGiant.tripT = 0;
+    jGiant.tripArmed = false;
+    jGiant.tripAnim = 0;
+    jGiant.tripImpacted = false;
+    jGiant.tripSide = 1;
+    jGiantPlaceAtEntry(jCross === jGiant.spawnCross ? GIANT.spawnGrace : GIANT.grace);
+    jGiantAttach();
+    jGiantPauseFranksForGiant();
+    jGiantArmTripIfNeeded();
+    jGiant.justSpawned = true;
+    jGiantSpawnSound();
+    jGiantSetShake(.45);
+    try{ if(typeof underDustBurst === 'function') underDustBurst(jGiant.x, jGiant.z, 34, 2.0, .12, true); }catch(e){}
+    jGiantUpdateVisual(0, true);
+    jSyncGiantUi();
+  }
+
+  function jGiantTrip(){
+    if(jGiant.state !== 'chase') return;
+    jGiant.state = 'tripped';
+    jGiant.tripAnim = 0;
+    jGiant.tripImpacted = false;
+    jGiant.tripSide = Math.random() < .5 ? -1 : 1;
+    jGiant.trippedAt = clock;
+    jGiant.tripT = 0;
+    jGiant.tripArmed = false;
+    jGiant.grace = 0;
+    jGiant.walkT = 0;
+    say('The blind giant trips over a root behind you and goes down hard!', 4.2);
+    jSyncGiantUi();
+  }
+
+  function jGiantTickTripped(dt){
+    const dtc = dt == null ? .016 : Math.min(.05, dt);
+    const g = jGiant;
+    g.tripAnim += dtc;
+    if(!g.tripImpacted && g.tripAnim >= GIANT.tripImpact){
+      g.tripImpacted = true;
+      jGiantCrashSound();
+      try{ if(typeof underDustBurst === 'function') underDustBurst(g.x, g.z, 56, 2.6, .12, true); }catch(e){}
+      jGiantSetShake(.95);
+    }
+    if(g.tripImpacted){
+      const cur = typeof under150ShakeLevel === 'number' ? under150ShakeLevel : 0;
+      jGiantSetShake(Math.max(0, cur - dtc * 1.8));
+    }else{
+      jGiantSetShake(Math.min(.45, g.tripAnim * 1.4));
+    }
+    jGiantUpdateVisual(dtc, false);
+  }
+
+  function jGiantFinish(){
+    const wasChasing = jGiant.state === 'chase' || jGiant.state === 'tripped';
+    const fromTrip = jGiant.cross === GIANT.tripCross && jCross === GIANT.tripCross + 1;
+    jGiant.state = 'done';
+    jGiant.cross = jCross;
+    jGiant.tripArmed = false;
+    jGiant.grace = 0;
+    jGiant.pendingPlace = false;
+    jGiant.restorePending = false;
+    jGiant.justSpawned = false;
+    jGiant.justFinished = !!(wasChasing && fromTrip);
+    if(jGiant.justFinished){
+      try{ window.Achievements && window.Achievements.unlock && window.Achievements.unlock('jurassic_giant_win'); }catch(e){}
+    }
+    jGiantDetach();
+    jGiantClearShake();
+    jSyncGiantUi();
+    if(wasChasing) jResetAttack();
+  }
+
+  function jGiantResetRun(pick){
+    jGiantDetach();
+    jGiantClearShake();
+    jGiant.state = 'idle';
+    jGiant.cross = 0;
+    jGiant.spawnCross = 0;
+    jGiant.x = 0; jGiant.z = 0; jGiant.yaw = 0;
+    jGiant.grace = 0; jGiant.tripT = 0; jGiant.tripArmed = false;
+    jGiant.walkT = 0; jGiant.stepT = 0;
+    jGiant.tripAnim = 0; jGiant.tripImpacted = false;
+    jGiant.tripSide = 1; jGiant.trippedAt = 0;
+    jGiant.restorePending = false;
+    jGiant.pendingPlace = false;
+    jGiant.justSpawned = false;
+    jGiant.justFinished = false;
+    if(pick) jGiantPickSpawn();
+    jSyncGiantUi();
+  }
+
+  function jGiantSaveData(){
+    return {
+      spawnCross: jGiant.spawnCross,
+      state: jGiant.state,
+      cross: jGiant.cross,
+      x: jGiant.x, z: jGiant.z, yaw: jGiant.yaw,
+      grace: jGiant.grace,
+      tripT: jGiant.tripT, tripArmed: jGiant.tripArmed,
+      tripAnim: jGiant.tripAnim, tripImpacted: jGiant.tripImpacted, tripSide: jGiant.tripSide
+    };
+  }
+
+  function jGiantLoadData(gd){
+    jGiantResetRun(false);
+    if(gd){
+      const sc = Math.round(+gd.spawnCross || 0);
+      if(sc >= GIANT.firstCross && sc <= GIANT.lastStartCross) jGiant.spawnCross = sc;
+      jGiant.state = (gd.state === 'chase' || gd.state === 'tripped' || gd.state === 'done') ? gd.state : 'idle';
+      if(jGiant.state === 'chase' || jGiant.state === 'tripped'){
+        const x = +gd.x, z = +gd.z;
+        if(isFinite(x) && isFinite(z) && x > J.minX && x < J.maxX && z > J.minZ && z < J.maxZ){
+          jGiant.x = x; jGiant.z = z;
+          jGiant.yaw = isFinite(+gd.yaw) ? +gd.yaw : 0;
+        }
+        jGiant.grace = Math.max(.8, isFinite(+gd.grace) ? +gd.grace : GIANT.grace);
+        jGiant.tripT = isFinite(+gd.tripT) ? +gd.tripT : 0;
+        jGiant.tripArmed = !!gd.tripArmed;
+        jGiant.tripAnim = isFinite(+gd.tripAnim) ? +gd.tripAnim : 0;
+        jGiant.tripImpacted = !!gd.tripImpacted || jGiant.tripAnim >= GIANT.tripImpact;
+        jGiant.tripSide = gd.tripSide === -1 ? -1 : 1;
+        jGiant.cross = (gd.cross != null && isFinite(+gd.cross)) ? +gd.cross : jCross;
+        jGiant.restorePending = true;
+      }
+    }
+    if(!jGiant.spawnCross) jGiantPickSpawn();
+  }
+
+  function jGiantSyncForCrossing(){
+    if(!jActive) return;
+    if(jGiant.restorePending){
+      jGiant.restorePending = false;
+      if(jCross > GIANT.tripCross || (jGiant.state === 'tripped' && jCross !== GIANT.tripCross)){
+        jGiantFinish();
+        return;
+      }
+      if(jGiant.state === 'chase' || jGiant.state === 'tripped'){
+        if(!isFinite(jGiant.x) || jGiant.x <= J.minX || jGiant.x >= J.maxX ||
+           !isFinite(jGiant.z) || jGiant.z <= J.minZ || jGiant.z >= J.maxZ){
+          jGiantPlaceAtEntry(GIANT.grace);
+        }
+        jGiant.cross = jCross;
+        jGiantAttach();
+        if(jGiant.state === 'chase'){
+          jGiantPauseFranksForGiant();
+          jGiantArmTripIfNeeded();
+        }
+        jGiantUpdateVisual(0, true);
+        jSyncGiantUi();
+      }else if(jGiant.state === 'done'){
+        jGiantDetach();
+        jGiantClearShake();
+        jSyncGiantUi();
+      }else if(jCross >= jGiant.spawnCross && jCross <= GIANT.tripCross){
+        jGiantBeginChase();
+      }
+      return;
+    }
+    if(jCross > GIANT.tripCross){
+      if(jGiant.state !== 'done') jGiantFinish();
+      else {
+        jGiantDetach();
+        jGiantClearShake();
+        jSyncGiantUi();
+      }
+      return;
+    }
+    if(jGiant.state === 'done'){
+      jGiantDetach();
+      jGiantClearShake();
+      jSyncGiantUi();
+      return;
+    }
+    if(jGiant.state === 'idle'){
+      if(jCross >= jGiant.spawnCross && jCross <= GIANT.tripCross) jGiantBeginChase();
+      else { jGiantDetach(); jSyncGiantUi(); }
+      return;
+    }
+    if(jGiant.state === 'tripped'){
+      if(jCross !== GIANT.tripCross){ jGiantFinish(); return; }
+      jGiantAttach();
+      jGiantUpdateVisual(0, true);
+      jSyncGiantUi();
+      return;
+    }
+    if(jGiant.state === 'chase'){
+      if(jGiant.cross !== jCross || jGiant.pendingPlace){
+        jGiant.cross = jCross;
+        jGiant.pendingPlace = false;
+        jGiantPlaceAtEntry(jCross === jGiant.spawnCross ? GIANT.spawnGrace : GIANT.grace);
+      }
+      jGiantAttach();
+      jGiantPauseFranksForGiant();
+      jGiantArmTripIfNeeded();
+      jGiantUpdateVisual(0, true);
+      jSyncGiantUi();
+    }
+  }
+
+  function jTickGiant(dt){
+    if(!jBuilt || jDone || dead || !started || menuOn || paused || jCaught ||
+       jGiant.state === 'idle' || jGiant.state === 'done'){
+      jGiantClearShake();
+      jSyncGiantUi();
+      return;
+    }
+    if(typeof intro !== 'undefined' && intro && intro.on){ jGiantClearShake(); jSyncGiantUi(); return; }
+    if(typeof replay !== 'undefined' && replay){ jGiantClearShake(); jSyncGiantUi(); return; }
+    if(typeof freeCam !== 'undefined' && freeCam){ jGiantClearShake(); jSyncGiantUi(); return; }
+    if(jGiant.state === 'tripped'){
+      jGiantTickTripped(dt);
+      jSyncGiantUi();
+      return;
+    }
+    if(jGiant.state !== 'chase'){ jSyncGiantUi(); return; }
+
+    const dtc = dt == null ? .016 : Math.min(.05, dt);
+    const g = jGiant;
+    if(jCross === GIANT.tripCross && g.tripArmed){
+      g.tripT -= dtc;
+      if(g.tripT <= 0){
+        jGiantTrip();
+        return;
+      }
+    }
+
+    const dx = player.x - g.x, dz = player.y - g.z;
+    const dist0 = Math.hypot(dx, dz) || .0001;
+    g.grace = Math.max(0, g.grace - dtc);
+    let movingNow = false;
+    const wantYaw = Math.atan2(-dz, dx);
+    if(g.grace <= 0){
+      if(dist0 > .08){
+        const step = Math.min(GIANT.speed * dtc, dist0);
+        const res = jGiantTryStep(dx / dist0, dz / dist0, step);
+        movingNow = res.moved;
+        if(movingNow){
+          g.yaw = jAngleLerp(g.yaw, Math.atan2(-res.uz, res.ux), dtc * 9);
+        }else{
+          g.yaw = jAngleLerp(g.yaw, wantYaw, dtc * 5);
+        }
+      }else{
+        g.yaw = jAngleLerp(g.yaw, wantYaw, dtc * 6);
+      }
+      const dist = Math.hypot(player.x - g.x, player.y - g.z);
+      if(dist < GIANT.catchDist && g.grace <= 0){
+        jGrabbedByGiant();
+        jGiantClearShake();
+        jSyncGiantUi();
+        return;
+      }
+    }else{
+      g.yaw = jAngleLerp(g.yaw, wantYaw, dtc * 4);
+    }
+
+    if(movingNow){
+      g.walkT += dtc * 5.2;
+      g.stepT -= dtc;
+      if(g.stepT <= 0){
+        g.stepT = GIANT.stepInterval;
+        jGiantStepSound();
+        try{ if(typeof underDustBurst === 'function') underDustBurst(g.x, g.z, 6, .9, .05, false); }catch(e){}
+      }
+    }else{
+      g.walkT += dtc * 1.2;
+      g.stepT = Math.min(g.stepT, .2);
+    }
+    const distNow = Math.hypot(player.x - g.x, player.y - g.z);
+    jGiantSetShake(.10 + .30 * clamp(1 - distNow / 24, 0, 1));
+    jGiantUpdateVisual(dtc, false);
+    jSyncGiantUi();
+  }
+
   /* ------------------------------------------------------------- build room */
   function jBuildJungle(){
     jInitLights();
@@ -992,13 +1682,13 @@
 
     const spawn = jCross === 1 ? {x:J.spawnX, z:J.spawnZ} : jEntrySpawn();
     if(jCross === 1) jStairwellHead();
-    jTrail(spawn.x, spawn.z, 50, 50, 3.0);
+    jTrail(spawn.x, spawn.z, CX, CZ, 2.4);
 
     // A crucifix waits on a small stone stand near every entry point. Pick it
     // up with E and hold it in slot 2 — it triggers automatically when Frank
     // (or another entity) strikes.
-    const spawnDist = Math.hypot(50 - spawn.x, 50 - spawn.z) || 1;
-    const spUx = (50 - spawn.x) / spawnDist, spUz = (50 - spawn.z) / spawnDist;
+    const spawnDist = Math.hypot(CX - spawn.x, CZ - spawn.z) || 1;
+    const spUx = (CX - spawn.x) / spawnDist, spUz = (CZ - spawn.z) / spawnDist;
     jPickup = jBuildPickup(
       spawn.x + spUx * 3.0 - spUz * 2.0,
       spawn.z + spUz * 3.0 + spUx * 2.0
@@ -1009,15 +1699,16 @@
     // Tables scattered everywhere: when Frank growls, run to one and hide.
     let tc = 0, tguard = 0;
     while(tc < J.tablesPerRoom && tguard++ < 900){
-      const x = rand(J.minX+8, J.maxX-8);
-      const z = rand(J.minZ+8, J.maxZ-8);
-      if(Math.hypot(x-50, z-50) < 7) continue;
-      if(Math.hypot(x-gateP.x, z-gateP.z) < 11) continue;
-      if(Math.hypot(x-spawn.x, z-spawn.z) < 9) continue;
-      if(jDistToSegment(x, z, 50, 50, gateP.x, gateP.z) < 4.2) continue;
-      if(jDistToSegment(x, z, spawn.x, spawn.z, 50, 50) < 4.2) continue;
-      if(jColliders.some(c=>Math.hypot(c.x-x,c.z-z) < 3.2)) continue;
-      if(jTables.some(t=>Math.hypot(t.x-x,t.z-z) < 7.5)) continue;
+      const x = rand(J.minX+4, J.maxX-4);
+      const z = rand(J.minZ+4, J.maxZ-4);
+      if(Math.hypot(x-CX, z-CZ) < 3.5) continue;
+      if(Math.hypot(x-gateP.x, z-gateP.z) < 5.5) continue;
+      if(Math.hypot(x-spawn.x, z-spawn.z) < 4.5) continue;
+      if(jCross === 1 && Math.abs(x-J.spawnX) < 6 && z > J.maxZ - 9) continue;
+      if(jDistToSegment(x, z, CX, CZ, gateP.x, gateP.z) < 2.1) continue;
+      if(jDistToSegment(x, z, spawn.x, spawn.z, CX, CZ) < 2.1) continue;
+      if(jColliders.some(c=>Math.hypot(c.x-x,c.z-z) < 1.6)) continue;
+      if(jTables.some(t=>Math.hypot(t.x-x,t.z-z) < 3.4)) continue;
       jTable(x, z, rand(-0.5, 0.5));
       tc++;
     }
@@ -1026,35 +1717,38 @@
     let tries = 0;
     while(jTreeCount < J.treeCount && tries < J.treeCount*60){
       tries++;
-      const x = rand(J.minX+3, J.maxX-3);
-      const z = rand(J.minZ+3, J.maxZ-3);
-      if(Math.hypot(x-50, z-50) < 10) continue;
-      if(Math.hypot(x-gateP.x, z-gateP.z) < 14) continue;
-      if(Math.hypot(x-spawn.x, z-spawn.z) < 12) continue;
-      if(jDistToSegment(x, z, 50, 50, gateP.x, gateP.z) < 5.2) continue;
-      if(jDistToSegment(x, z, spawn.x, spawn.z, 50, 50) < 5.2) continue;
-      if(jColliders.some(c=>Math.hypot(c.x-x,c.z-z) < 3.0)) continue;
-      if(jTables.some(t=>Math.hypot(t.x-x,t.z-z) < 3.6)) continue;
+      const x = rand(J.minX+1.5, J.maxX-1.5);
+      const z = rand(J.minZ+1.5, J.maxZ-1.5);
+      if(Math.hypot(x-CX, z-CZ) < 5) continue;
+      if(Math.hypot(x-gateP.x, z-gateP.z) < 7) continue;
+      if(Math.hypot(x-spawn.x, z-spawn.z) < 6) continue;
+      if(jCross === 1 && Math.abs(x-J.spawnX) < 6 && z > J.maxZ - 9) continue;
+      if(jDistToSegment(x, z, CX, CZ, gateP.x, gateP.z) < 2.6) continue;
+      if(jDistToSegment(x, z, spawn.x, spawn.z, CX, CZ) < 2.6) continue;
+      if(jColliders.some(c=>Math.hypot(c.x-x,c.z-z) < 1.5)) continue;
+      if(jTables.some(t=>Math.hypot(t.x-x,t.z-z) < 1.9)) continue;
       const s = rand(0.75,1.65);
       jTree(x, z, s, Math.random()*Math.PI*2);
       jTreeCount++;
     }
 
     // Ferns, small rocks and ground detail.
-    for(let i=0;i<130;i++){
-      const x = rand(J.minX+2, J.maxX-2);
-      const z = rand(J.minZ+2, J.maxZ-2);
-      if(Math.hypot(x-50, z-50) < 8) continue;
-      if(jColliders.some(c=>Math.hypot(c.x-x,c.z-z) < 1.1)) continue;
-      if(jTables.some(t=>Math.hypot(t.x-x,t.z-z) < 2.0)) continue;
+    for(let i=0;i<50;i++){
+      const x = rand(J.minX+1, J.maxX-1);
+      const z = rand(J.minZ+1, J.maxZ-1);
+      if(Math.hypot(x-CX, z-CZ) < 4) continue;
+      if(jCross === 1 && Math.abs(x-J.spawnX) < 5 && z > J.maxZ - 8.5) continue;
+      if(jColliders.some(c=>Math.hypot(c.x-x,c.z-z) < 0.6)) continue;
+      if(jTables.some(t=>Math.hypot(t.x-x,t.z-z) < 1.1)) continue;
       jFern(x, z, rand(0.7,1.5));
     }
-    for(let i=0;i<36;i++){
-      const x = rand(J.minX+2, J.maxX-2);
-      const z = rand(J.minZ+2, J.maxZ-2);
-      if(Math.hypot(x-50, z-50) < 7) continue;
-      if(jTables.some(t=>Math.hypot(t.x-x,t.z-z) < 2.2)) continue;
-      if(jColliders.some(c=>Math.hypot(c.x-x,c.z-z) < 1.4)) continue;
+    for(let i=0;i<14;i++){
+      const x = rand(J.minX+1, J.maxX-1);
+      const z = rand(J.minZ+1, J.maxZ-1);
+      if(Math.hypot(x-CX, z-CZ) < 3.5) continue;
+      if(jCross === 1 && Math.abs(x-J.spawnX) < 5 && z > J.maxZ - 8.5) continue;
+      if(jTables.some(t=>Math.hypot(t.x-x,t.z-z) < 1.2)) continue;
+      if(jColliders.some(c=>Math.hypot(c.x-x,c.z-z) < 0.8)) continue;
       jRock(x, z, rand(0.45,1.25));
     }
 
@@ -1062,24 +1756,24 @@
     let franks = 0, ftries = 0;
     while(franks < J.franksPerRoom && ftries < 300){
       ftries++;
-      const x = rand(J.minX+10, J.maxX-10);
-      const z = rand(J.minZ+10, J.maxZ-10);
-      if(Math.hypot(x-50, z-50) < 16) continue;
-      if(Math.hypot(x-gateP.x, z-gateP.z) < 15) continue;
-      if(Math.hypot(x-spawn.x, z-spawn.z) < 14) continue;
-      if(jDistToSegment(x, z, 50, 50, gateP.x, gateP.z) < 8) continue;
-      if(jFranks.some(fr=>Math.hypot(fr.baseX-x, fr.baseZ-z) < 10)) continue;
+      const x = rand(J.minX+5, J.maxX-5);
+      const z = rand(J.minZ+5, J.maxZ-5);
+      if(Math.hypot(x-CX, z-CZ) < 8) continue;
+      if(Math.hypot(x-gateP.x, z-gateP.z) < 7.5) continue;
+      if(Math.hypot(x-spawn.x, z-spawn.z) < 7) continue;
+      if(jDistToSegment(x, z, CX, CZ, gateP.x, gateP.z) < 4) continue;
+      if(jFranks.some(fr=>Math.hypot(fr.baseX-x, fr.baseZ-z) < 5)) continue;
       jFrank(x, z, rand(0.8,1.15), Math.random()*Math.PI*2);
       franks++;
     }
 
     // A few distant ridge shapes above the wall for depth.
-    for(let i=0;i<14;i++){
+    for(let i=0;i<10;i++){
       const m = new THREE.Mesh(jGeo.rock, jMats.stoneDark);
       const x = rand(J.minX, J.maxX);
-      const z = Math.random()<0.5 ? J.minZ-3 : J.maxZ+3;
-      m.position.set(x, rand(2,4.5), z);
-      m.scale.set(rand(5,12), rand(2.5,6), rand(4,8));
+      const z = Math.random()<0.5 ? J.minZ-1.2 : J.maxZ+1.2;
+      m.position.set(x, rand(2.5,4.5), z);
+      m.scale.set(rand(3,7), rand(2,4), rand(2.5,5));
       m.rotation.y = Math.random()*Math.PI;
       world.add(m);
     }
@@ -1088,6 +1782,7 @@
     // running and the hunting Frank follows you into the new crossing.
     jCarryAttack();
     jBuilt = true;
+    jGiantSyncForCrossing();
   }
 
   /* ---------------------------------------------------------------- compass */
@@ -1168,7 +1863,7 @@
     trail = [{x:player.x, y:player.y, level:0, t:clock}];
     lpx = player.x; lpy = player.y;
     hidden = null;
-    jCaught = false; jCaughtT = 0;
+    jCaught = false; jCaughtT = 0; jCaughtBy = '';
     const cov = document.getElementById('jCaught');
     if(cov) cov.style.display = 'none';
 
@@ -1176,9 +1871,14 @@
     room = 400 + jCross;
     minRoom = room;
     hud();
-    // Crossing 50 is the finale (js/37-jurassic-ending.js).
+    // The last crossing is the finale (js/37-jurassic-ending.js).
     if(jCross >= J.crossings && window.JurassicEnding && typeof window.JurassicEnding.begin === 'function'){
       window.JurassicEnding.begin();
+      return;
+    }
+    if(jGiant.justFinished){
+      jGiant.justFinished = false;
+      say('Crossing ' + jCross + ' of ' + J.crossings + '. The blind giant is gone — Frank is back. The pole points ' + DIRS[jExit].key + '.', 5.0);
       return;
     }
     say('Crossing ' + jCross + ' of ' + J.crossings + '. The pole points ' + DIRS[jExit].key + '. Eight tables to hide under when Frank growls.', 4.5);
@@ -1189,8 +1889,11 @@
     jDone = true;
     paused = true;
     jGrowlStop();
-    jCaught = false;
+    jCaught = false; jCaughtBy = '';
     jResetAttack();
+    jGiantDetach();
+    jGiantClearShake();
+    try{ document.body.classList.remove('giantChase', 'frankWarn'); }catch(e){}
     const cov = document.getElementById('jCaught');
     if(cov) cov.style.display = 'none';
     try{ if(document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); }catch(e){}
@@ -1205,14 +1908,14 @@
     const ask = ov && ov.querySelector('.endAsk');
     if(ask) ask.style.display = 'none';
     if(h) h.textContent = 'THE OUTSIDE';
-    if(et) et.textContent = 'Fifty crossings. Seven thousand feet of jungle. You step through the last gate and there is nothing left to cross — you are outside everything.';
+    if(et) et.textContent = 'Twenty-five crossings. Seven thousand feet of jungle. You step through the last gate and there is nothing left to cross — you are outside everything.';
     if(ov){ ov.style.display = 'flex'; ov.classList.remove('closing'); }
     const comp = document.getElementById('compass');
     if(comp) comp.style.display = 'none';
   }
 
   function jCheckGate(){
-    if(!jBuilt || jDone || dead || !started || menuOn || paused) return;
+    if(!jBuilt || jDone || dead || !started || menuOn || paused || jCaught) return;
     const p = jGatePoint(jExit);
     if(Math.hypot(player.x - p.x, player.y - p.z) < 2.4){
       jAdvanceCrossing();
@@ -1236,10 +1939,12 @@
     crats = []; cratViews = []; rushTrail = [];
     rush = {state:'wait', t:1e9, x:-3, y:entryY, d:0, dir:1};
     amb = {state:'wait', t:1e9, x:-3, y:entryY, d:0, dir:1, passes:0, total:0};
-    jCaught = false; jCaughtT = 0;
+    jCaught = false; jCaughtT = 0; jCaughtBy = '';
     jEnsureOverlay();
     const cov = document.getElementById('jCaught');
     if(cov) cov.style.display = 'none';
+    if(jCross === 1 && !jGiant.spawnCross && jGiant.state === 'idle') jGiantPickSpawn();
+    if(jGiant.state === 'chase' && !jGiant.restorePending) jGiant.pendingPlace = true;
     jResetAttack();
 
     const spawn = jCross === 1 ? {x:J.spawnX, z:J.spawnZ, yaw:-Math.PI/2} : jEntrySpawn();
@@ -1285,8 +1990,9 @@
     jCross = 1;
     jPrevExit = -1;
     jExit = jExitFor(1, -1);
-    jCaught = false; jCaughtT = 0;
-    document.body.classList.remove('frankWarn');
+    jCaught = false; jCaughtT = 0; jCaughtBy = '';
+    jGiantResetRun(true);
+    document.body.classList.remove('frankWarn', 'giantChase');
     const cov = document.getElementById('jCaught');
     if(cov) cov.style.display = 'none';
     jResetAttack();
@@ -1376,8 +2082,8 @@
       }
       const t = jNearestTable(3.1);
       if(t){ jHideUnderTable(t); return; }
-      if(Math.hypot(player.x-50, player.y-50) < 4.5){
-        say('The pole points ' + DIRS[jExit].key + ' — the next room is 140 ft that way.', 2.8);
+      if(Math.hypot(player.x-CX, player.y-CZ) < 4.5){
+        say('The pole points ' + DIRS[jExit].key + ' — the next room is 280 ft that way.', 2.8);
         return;
       }
       say('Follow the compass. When Frank growls, press E at a table to hide under it.', 2.2);
@@ -1419,12 +2125,14 @@
       if(jCaught){
         jTickCaught(dt);
         jTickFranks(dt);
+        jTickGiant(dt);
         jUpdateCompass(dt);
         return;
       }
       _jPrevUpdate(dt);
       jTickTablesHint();
       jTickFranks(dt);
+      jTickGiant(dt);
       jCheckGate();
       jUpdateCompass(dt);
       return;
@@ -1476,11 +2184,14 @@
   const _jPrevQuit = quitToMenu;
   quitToMenu = function(){
     jGrowlStop();
-    jCaught = false; jCaughtT = 0;
+    jCaught = false; jCaughtT = 0; jCaughtBy = '';
     jResetAttack();
     const cov = document.getElementById('jCaught');
     if(cov) cov.style.display = 'none';
     const r = _jPrevQuit.apply(this, arguments);
+    jGiantDetach();
+    jGiantClearShake();
+    try{ document.body.classList.remove('giantChase', 'frankWarn'); }catch(e){}
     jUpdateCompass(0);
     return r;
   };
@@ -1500,6 +2211,7 @@
     if(jActive){
       return {
         __jurassic: true, cross: jCross, exit: jExit, prevExit: jPrevExit, done: jDone,
+        giant: jGiantSaveData(),
         map: map.map(r=>r.slice()),
         items: [], lights: [], doors: [], roomDoors: [], keysNeed: 0, locked: false,
         keyCount: 0, darkRoom: false, backState: 'intact',
@@ -1519,7 +2231,8 @@
       jExit = (s.exit == null ? jExitFor(jCross, -1) : +s.exit) % 4;
       jPrevExit = (s.prevExit == null ? -1 : +s.prevExit);
       jDone = !!s.done;
-      jCaught = false; jCaughtT = 0;
+      jCaught = false; jCaughtT = 0; jCaughtBy = '';
+      jGiantLoadData(s.giant || null);
       jGenerate();
       return;
     }
@@ -1535,6 +2248,9 @@
       jExit = (js.exit == null ? jExitFor(jCross, -1) : +js.exit) % 4;
       jPrevExit = (js.prevExit == null ? -1 : +js.prevExit);
       jDone = !!js.done;
+      jCaught = false; jCaughtT = 0; jCaughtBy = '';
+      jGiantLoadData(js.giant || null);
+      document.body.classList.remove('frankWarn', 'giantChase');
     }
     const r = _jPrevApplyState.apply(this, arguments);
     if(s && js && js.active && s.player){
@@ -1555,11 +2271,12 @@
   const _jPrevSerialize = serializeState;
   serializeState = function(){
     const s = _jPrevSerialize.apply(this, arguments);
-    s.jurassic = { active: jActive, cross: jCross, exit: jExit, prevExit: jPrevExit, done: jDone };
+    s.jurassic = { active: jActive, cross: jCross, exit: jExit, prevExit: jPrevExit, done: jDone,
+      giant: jGiantSaveData() };
     return s;
   };
 
-    window.Jurassic = {
+  window.Jurassic = {
     get active(){ return jActive; },
     get built(){ return jBuilt; },
     get trees(){ return jTreeCount; },
@@ -1577,6 +2294,42 @@
       return t ? [t] : [];
     },
     get caught(){ return jCaught; },
+    get caughtBy(){ return jCaughtBy; },
+    get giant(){
+      return {
+        spawnCross: jGiant.spawnCross,
+        state: jGiant.state,
+        cross: jGiant.cross,
+        x: jGiant.x, z: jGiant.z, yaw: jGiant.yaw,
+        grace: jGiant.grace,
+        tripT: jGiant.tripT,
+        tripArmed: jGiant.tripArmed,
+        tripAnim: jGiant.tripAnim,
+        tripImpacted: jGiant.tripImpacted,
+        visible: !!(jGiant.group && jGiant.group.visible && jGiant.group.parent === world),
+        pausesFrank: jGiantPausesFrank(),
+        caughtBy: jCaughtBy
+      };
+    },
+    setGiantSpawnCross: function(n){
+      n = Math.round(+n);
+      if(n >= GIANT.firstCross && n <= GIANT.lastStartCross) jGiant.spawnCross = n;
+      return jGiant.spawnCross;
+    },
+    placeGiant: function(x, z, grace){
+      if(jGiant.state !== 'chase') return false;
+      const nx = +x, nz = +z;
+      if(!isFinite(nx) || !isFinite(nz) || jGiantBlocked(nx, nz)) return false;
+      jGiant.x = nx; jGiant.z = nz;
+      jGiant.grace = Math.max(0, +grace || 0);
+      jGiant.pendingPlace = false;
+      jGiantUpdateVisual(0, true);
+      return true;
+    },
+    forceGiantTrip: function(){
+      if(jGiant.state === 'chase'){ jGiantTrip(); return true; }
+      return false;
+    },
     get attack(){ return {state:jAttack.state, t:jAttack.t, hit:jAttack.hit, cycle:jAttack.cycle || 0, frank:jAttack.frank ? jFranks.indexOf(jAttack.frank) : -1}; },
     get tables(){ return jTables.map(t=>({x:t.x, z:t.z})); },
     get franks(){ return jFranks.map(f=>({x:f.group.position.x, y:f.group.position.y, z:f.group.position.z, baseY:f.baseY})); },

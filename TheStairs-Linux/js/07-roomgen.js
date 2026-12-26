@@ -49,23 +49,45 @@ const END_HOLE={x0:14.6,x1:17.6,y0:9.0,y1:12.0};
    which is the return flight on the other lane. Every landing is therefore a
    180° turn. The previous flight is unloaded behind you and regenerated when
    you walk back down. */
-const STAIR_FIRST=201,STAIR_LAST=400,STAIR_STEPS=12,STAIR_LANDINGS=100;
+const STAIR_FIRST=201,STAIR_STEPS=12,STAIR_LANDINGS=100;
 const STAIR_X0=7.0,STAIR_X1=17.0;            // west edge / east edge of the flight
 const STAIR_Z0=6.0,STAIR_Z1=15.0;            // hall interior z (walls at 6 and 15)
 const STAIR_RUN=(STAIR_X1-STAIR_X0)/STAIR_STEPS;
 const STAIR_LANE_N={z0:6.65,z1:10.05,c:8.35}; // north lane
 const STAIR_LANE_S={z0:10.95,z1:14.35,c:12.65}; // south lane
-function stairDir(n){const r=(n==null?room:n);return ((r-STAIR_FIRST)%2+2)%2===0?1:-1}
-function stairFlightLane(n){return stairDir(n)>0?STAIR_LANE_S:STAIR_LANE_N}
-function stairLanding(n){const r=(n==null?room:n);return Math.max(1,Math.min(STAIR_LANDINGS,Math.ceil((r-STAIR_FIRST+1)/2)))}
-function stairFlightNo(n){const r=(n==null?room:n);return (((r-STAIR_FIRST)%2)+2)%2+1}
+/* Every 5-10 landings the stairwell opens onto a service floor room. The
+   schedule is deterministic so saves and the room numbering stay stable. */
+const STAIR_FLOOR_LANDINGS=(function(){
+  const out=[];let seed=0x51A1F100;
+  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  let L=5+Math.floor(rnd()*6);
+  while(L<=95){out.push(L);L+=5+Math.floor(rnd()*6)}
+  return out;
+})();
+const STAIR_SCHEDULE=(function(){
+  const a=[];let floorNo=0;
+  for(let L=1;L<=STAIR_LANDINGS;L++){
+    for(let f=1;f<=2;f++)a.push({kind:'stair',landing:L,flight:f,dir:f===1?1:-1,lane:f===1?STAIR_LANE_S:STAIR_LANE_N});
+    if(STAIR_FLOOR_LANDINGS.indexOf(L)>=0)a.push({kind:'floor',landing:L,floorNo:++floorNo});
+  }
+  return a;
+})();
+const STAIR_LAST=STAIR_FIRST+STAIR_SCHEDULE.length-1;
+function stairEntry(n){const r=(n==null?room:n);return STAIR_SCHEDULE[r-STAIR_FIRST]||null}
+function stairFloorRoom(n){const e=stairEntry(n);return !!(e&&e.kind==='floor')}
+function stairFloorNo(n){const e=stairEntry(n);return e&&e.kind==='floor'?e.floorNo:0}
+function stairFloorCount(){return STAIR_FLOOR_LANDINGS.length}
+function stairDir(n){const e=stairEntry(n);return e&&e.kind==='stair'?e.dir:1}
+function stairFlightLane(n){const e=stairEntry(n);return e&&e.kind==='stair'?e.lane:STAIR_LANE_S}
+function stairLanding(n){const e=stairEntry(n);if(e)return e.landing;const r=(n==null?room:n);return Math.max(1,Math.min(STAIR_LANDINGS,Math.ceil((r-STAIR_FIRST+1)/2)))}
+function stairFlightNo(n){const e=stairEntry(n);return e&&e.kind==='stair'?e.flight:0}
 function stairChapter(n){const r=(n==null?room:n);return r>=STAIR_FIRST&&r<=STAIR_LAST}
 const STAIR_STUB=4;                          // visible steps of the neighbouring flight
 function stairBase(n){const r=(n==null?room:n);return stairChapter(r)?(r-STAIR_FIRST)*1.7:0}
 function stairViewY(){return 0}   // each flight room is built at its own local origin
 function setRoomDims(){
   COLS=24;ROWS=21;CY=10;UPPER_H=0;WALL_H=3.2;
-  if(stairChapter(room)){UPPER_H=3.4;WALL_H=6.8}
+  if(stairChapter(room)&&!stairFloorRoom(room)){UPPER_H=3.4;WALL_H=6.8}
 }
 function inStairs(x,y){return false}
 let map=[],items=[],lights=[],doors=[],roomDoors=[],mainDoors=[];
@@ -478,6 +500,7 @@ function stairFloorDecal(n){
 function stairExitSign(n){
   const r=(n==null?room:n);
   if(r>=STAIR_LAST)return {title:"THE TOP",sub:"100 LANDINGS CLIMBED"};
+  if(stairFloorRoom(r+1))return {title:"FLOOR "+stairFloorNo(r+1),sub:"SERVICE ROOM · ELEVATOR"};
   const L=stairLanding(r),f=stairFlightNo(r);
   if(f===1)return {title:"LANDING "+L,sub:"TURN AROUND · FLIGHT 2 AHEAD"};
   return {title:"LANDING "+(L+1),sub:"TURN AROUND · NEXT LANDING"};
@@ -485,6 +508,7 @@ function stairExitSign(n){
 function stairExitDecal(n){
   const r=(n==null?room:n);
   if(r>=STAIR_LAST)return {main:"TOP",sub:"THE STAIRS END"};
+  if(stairFloorRoom(r+1))return {main:"F"+stairFloorNo(r+1),sub:"SERVICE FLOOR"};
   const L=stairLanding(r),f=stairFlightNo(r);
   if(f===1)return {main:String(L),sub:"TURN AROUND"};
   return {main:String(L+1),sub:"NEXT LANDING"};
@@ -643,51 +667,70 @@ function buildStairwell(floorMat,ceilMat,wallMat,darkMat,trimMat){
     }
     return {endX,endH};
   }
+  const nextIsFloor=room<STAIR_LAST&&stairFloorRoom(room+1);
+  const prevIsFloor=room>STAIR_FIRST&&stairFloorRoom(room-1);
   if(room<STAIR_LAST){
-    // The flight that leaves this exit landing climbs to the next landing.
-    flightRun(exitEdge,exitIn,HH,other,true);
-    const topY=HH*2;
-    // The next landing itself: the deck the following room climbs to.
-    const topW=east?STAIR_X0-1:(COLS-1)-STAIR_X1;
-    box(floorMat,entryC,topY-.09,zC,topW,.18,hallD+.04);
-    box(trimMat,entryEdge-entryIn*.04,topY-.12,zC,.1,.26,hallD+.04);
-    // Keep the shaft full: the flight the room two ahead owns leaves this next
-    // landing on our own lane and climbs back over the exit side. Without it the
-    // landing above reads as a blank wall until the room swaps.
-    const hasNextNext=room+2<=STAIR_LAST;
-    landingEdge(entryEdge,topY,hasNextNext?[other,lane]:[other]);
-    if(hasNextNext){
-      flightRun(entryEdge,entryIn,topY,lane,true);
-      const top2=topY+HH;
-      box(floorMat,exitC,top2-.09,zC,deckW,.18,hallD+.04);
-      box(trimMat,exitEdge+exitIn*.04,top2-.12,zC,.1,.26,hallD+.04);
-      for(const x of (east?[18.1,20.5,22.4]:[2.1,4.5,6.1])) box(darkMat,x,top2-.25,zC,.14,.14,hallD);
-      for(const z of [STAIR_Z0+.1,STAIR_Z1-.1]){
-        for(const x of (east?[STAIR_X1+.15,COLS-1-.1]:[1.1,STAIR_X0-.15]))
-          box(trimMat,x,top2-HH/2,z,.18,HH,.2);
+    if(nextIsFloor){
+      // The exit landing opens into a service floor room instead of another
+      // flight. Put an elevator-style doorway on the outer wall.
+      const wx=east?COLS-1-.08:1.08;
+      const lampX=east?COLS-1-.18:1.18;
+      for(const dz of [-1.18,1.18]){
+        box(trimMat,wx,HH+1.22,zC+dz,.2,2.44,.18);
+        box(darkMat,wx,HH+2.48,zC+dz,.28,.12,.24);
       }
-      landingEdge(exitEdge,top2,[lane]);
+      box(trimMat,wx,HH+2.48,zC,.2,.16,2.56);
+      box(darkMat,wx,HH+1.18,zC,.1,2.32,2.06);
+      box(new THREE.MeshBasicMaterial({color:0x7dff9a,fog:false}),lampX,HH+2.66,zC,.06,.12,.56);
+      box(new THREE.MeshBasicMaterial({color:0x7dff9a,fog:false}),lampX,HH+1.05,zC,.06,1.9,.07);
+    }else{
+      // The flight that leaves this exit landing climbs to the next landing.
+      flightRun(exitEdge,exitIn,HH,other,true);
+      const topY=HH*2;
+      // The next landing itself: the deck the following room climbs to.
+      const topW=east?STAIR_X0-1:(COLS-1)-STAIR_X1;
+      box(floorMat,entryC,topY-.09,zC,topW,.18,hallD+.04);
+      box(trimMat,entryEdge-entryIn*.04,topY-.12,zC,.1,.26,hallD+.04);
+      // Keep the shaft full: the flight the room two ahead owns leaves this next
+      // landing on our own lane and climbs back over the exit side. Without it the
+      // landing above reads as a blank wall until the room swaps.
+      const hasNextNext=room+2<=STAIR_LAST&&!stairFloorRoom(room+2);
+      landingEdge(entryEdge,topY,hasNextNext?[other,lane]:[other]);
+      if(hasNextNext){
+        flightRun(entryEdge,entryIn,topY,lane,true);
+        const top2=topY+HH;
+        box(floorMat,exitC,top2-.09,zC,deckW,.18,hallD+.04);
+        box(trimMat,exitEdge+exitIn*.04,top2-.12,zC,.1,.26,hallD+.04);
+        for(const x of (east?[18.1,20.5,22.4]:[2.1,4.5,6.1])) box(darkMat,x,top2-.25,zC,.14,.14,hallD);
+        for(const z of [STAIR_Z0+.1,STAIR_Z1-.1]){
+          for(const x of (east?[STAIR_X1+.15,COLS-1-.1]:[1.1,STAIR_X0-.15]))
+            box(trimMat,x,top2-HH/2,z,.18,HH,.2);
+        }
+        landingEdge(exitEdge,top2,[lane]);
+      }
+      // The landing sign above, matching the next room's own exit sign.
+      const nx=stairExitSign(room+1);
+      addWallSign(nx.title,nx.sub,east?.14:COLS-1-.14,topY+2.05,zC,4.2,1.16,east?Math.PI/2:-Math.PI/2);
     }
-    // The landing sign above, matching the next room's own exit sign.
-    const nx=stairExitSign(room+1);
-    addWallSign(nx.title,nx.sub,east?.14:COLS-1-.14,topY+2.05,zC,4.2,1.16,east?Math.PI/2:-Math.PI/2);
   }
-  if(room>STAIR_FIRST){
+  if(room>STAIR_FIRST&&!prevIsFloor){
     // The flight from the previous landing tops out on this entry landing; it
     // is visible and walkable down to the floor of the storey below.
     flightRun(entryEdge,entryIn,0,other,false);
   }
 
   /* ---------- this room's landing edge rails ---------- */
-  landingEdge(entryEdge,0,room>STAIR_FIRST?[lane,other]:[lane]);
-  landingEdge(exitEdge,HH,room<STAIR_LAST?[lane,other]:[lane]);
+  landingEdge(entryEdge,0,(room>STAIR_FIRST&&!prevIsFloor)?[lane,other]:[lane]);
+  landingEdge(exitEdge,HH,(room<STAIR_LAST&&!nextIsFloor)?[lane,other]:[lane]);
 
   /* ---------- landing numbers on the walls ---------- */
   const low=stairFloorSign(room),high=stairExitSign(room);
+  const highY=nextIsFloor?HH+3.06:HH+2.05;
+  const highH=nextIsFloor?.86:1.16;
   addWallSign(low.title,low.sub,east?.14:COLS-1-.14,2.05,zC,4.2,1.16,east?Math.PI/2:-Math.PI/2);
-  addWallSign(high.title,high.sub,east?COLS-1-.14:.14,HH+2.05,zC,4.2,1.16,east?-Math.PI/2:Math.PI/2);
+  addWallSign(high.title,high.sub,east?COLS-1-.14:.14,highY,zC,nextIsFloor?3.4:4.2,highH,east?-Math.PI/2:Math.PI/2);
   addWallSign(low.title,low.sub,entryC,2.05,STAIR_Z0+.18,3.4,1.0,0);
-  addWallSign(high.title,high.sub,exitC,HH+2.05,STAIR_Z0+.18,3.4,1.0,0);
+  addWallSign(high.title,high.sub,exitC,highY,STAIR_Z0+.18,nextIsFloor?3.2:3.4,highH,0);
   const ld=stairFloorDecal(room),hd=stairExitDecal(room);
   addFloorLabel(ld.main,ld.sub,entryC,.026,zC,3.8,east?-Math.PI/2:Math.PI/2);
   addFloorLabel(hd.main,hd.sub,exitC,HH+.026,zC,3.8,east?-Math.PI/2:Math.PI/2);
@@ -852,7 +895,7 @@ function buildWorld(){
     const ramp=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(dx,UPPER_H)+.2,.16,rw),floorMat);
     ramp.rotation.z=Math.atan2(UPPER_H,dx);ramp.position.set((STAIRS.x0+STAIRS.x1)/2,UPPER_H/2-.08,ry);world.add(ramp);
   }
-  if(stairs)buildStairwell(floorMat,ceilMat,wallMat,darkMat,trimMat);
+  if(stairs&&!stairFloorRoom(room))buildStairwell(floorMat,ceilMat,wallMat,darkMat,trimMat);
   fixtureData=[];
   for(const l of lights){
     const lh=l.h!=null?l.h:(l.level?UPPER_H:0);
@@ -876,7 +919,7 @@ function buildWorld(){
   }
   for(const o of items){
     const g=new THREE.Group();g.position.set(o.x,o.h!=null?o.h:(o.level?UPPER_H:0),o.y);
-    g.rotation.y=o.y<hallY()?0:Math.PI;
+    g.rotation.y=o.rot!=null?o.rot:(o.y<hallY()?0:Math.PI);
     if(o.type==="gold"){
       const coins=[];
       for(let i=0;i<3;i++){
@@ -925,6 +968,62 @@ function buildWorld(){
       box(cover,0,.125,0,.5,.018,.34,g);
       const icon=makeShapeIcon(o.shape);icon.position.y=.136;g.add(icon);
       o.view=g;o.parts=[icon];
+    }else if(o.type==="gear"){
+      const gm=new THREE.MeshLambertMaterial({color:0xd9a83a});
+      const ghi=new THREE.MeshBasicMaterial({color:0xffe27a,fog:false});
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.2,.062,8,20),gm);
+      ring.rotation.x=Math.PI/2;ring.position.y=.3;g.add(ring);
+      const teeth=[];
+      for(let i=0;i<8;i++){
+        const a=i/8*Math.PI*2;
+        const tooth=box(gm,Math.cos(a)*.265,.3,Math.sin(a)*.265,.12,.09,.12,g);
+        tooth.rotation.y=-a;teeth.push(tooth);
+      }
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.14,10),ghi);hub.position.y=.3;g.add(hub);
+      const halo=new THREE.Mesh(new THREE.TorusGeometry(.36,.018,6,24),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.6,fog:false}));
+      halo.rotation.x=Math.PI/2;halo.position.y=.06;g.add(halo);
+      o.view=g;o.parts=[ring,hub,halo];
+    }else if(o.type==="gearPanel"){
+      box(trimMat,0,1.25,.08,1.9,1.55,.18,g);
+      box(darkMat,0,1.25,.18,1.62,1.28,.08,g);
+      const socketMats=[],gearMeshes=[];
+      for(let i=0;i<3;i++){
+        const sx=(i-1)*.5;
+        const sm=new THREE.MeshBasicMaterial({color:0x20262e,fog:false});
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.05,8,18),sm);
+        ring.position.set(sx,1.42,.23);g.add(ring);socketMats.push(sm);
+        const gm=new THREE.Mesh(new THREE.TorusGeometry(.13,.04,6,16),new THREE.MeshBasicMaterial({color:0xffd45e,fog:false}));
+        gm.position.set(sx,1.42,.24);gm.visible=false;g.add(gm);gearMeshes.push(gm);
+      }
+      const lampMat=new THREE.MeshBasicMaterial({color:0xff3b30,fog:false});
+      box(lampMat,0,1.94,.23,.34,.1,.05,g);
+      box(trimMat,0,.86,.2,1.25,.16,.1,g);
+      o.view=g;o.view.userData.panel={socketMats,gearMeshes,lampMat};
+    }else if(o.type==="elevator"){
+      // Walk-in elevator doorway: frame, header and two sliding leaves. The
+      // leaves sit in the doorway plane and retract into the side walls when
+      // the panel powers the lift.
+      const doorMat=new THREE.MeshLambertMaterial({color:0x3a4550});
+      const doorTrim=new THREE.MeshLambertMaterial({color:0x1f262e});
+      box(trimMat,-1.04,1.36,.02,.16,2.72,.3,g);
+      box(trimMat,1.04,1.36,.02,.16,2.72,.3,g);
+      box(trimMat,0,2.62,.02,2.24,.22,.3,g);
+      box(darkMat,0,.06,.02,2.0,.12,.26,g);
+      const dl=box(doorMat,-.5,1.24,.02,.98,2.46,.12,g);
+      const dr=box(doorMat,.5,1.24,.02,.98,2.46,.12,g);
+      box(doorTrim,-.5,1.24,.09,.06,2.46,.03,g);
+      box(doorTrim,.5,1.24,.09,.06,2.46,.03,g);
+      const lampMat=new THREE.MeshBasicMaterial({color:0xff3b30,fog:false});
+      box(lampMat,0,2.88,.16,.56,.12,.06,g);
+      o.view=g;o.view.userData.elev={doorL:dl,doorR:dr,lampMat,open:0};
+    }else if(o.type==="elevatorButton"){
+      box(trimMat,0,1.32,.04,.36,.68,.1,g);
+      box(darkMat,0,1.32,.1,.26,.54,.05,g);
+      const btnMat=new THREE.MeshBasicMaterial({color:0x6dff8a,fog:false});
+      const btn=box(btnMat,0,1.32,.14,.16,.16,.06,g);
+      const lampMat=new THREE.MeshBasicMaterial({color:0x6dff8a,fog:false});
+      box(lampMat,0,1.72,.13,.22,.06,.04,g);
+      o.view=g;o.view.userData.button={btn,btnMat,lampMat};
     }else{
       // wooden cabinet shell sized to the tray/bin
       box(woodMat,0,.425,-.3,1.22,.85,.06,g);

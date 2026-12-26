@@ -31,8 +31,8 @@ body[data-game="under"] .loadScreen{
 }
 .loadScreen .loadShot.isOn{opacity:1}
 .loadScreen .loadShot[data-scene="room100"]{filter:brightness(1.42) saturate(.9) contrast(1.08)}
-body[data-game="under"] .loadScreen .loadShot[data-scene="stairwell"]{filter:brightness(1.32) saturate(.72) contrast(1.12)}
-body[data-game="under"] .loadScreen .loadShot[data-scene="top"]{filter:brightness(2.15) saturate(.9) contrast(1.16)}
+body[data-game="under"] .loadScreen .loadShot[data-scene="stairwell"]{filter:brightness(1.18) saturate(1.05) contrast(1.04)}
+body[data-game="under"] .loadScreen .loadShot[data-scene="maze"]{filter:brightness(1.12) saturate(1.05) contrast(1.04)}
 @keyframes loadDrift{
   from{transform:scale(1.03) translate3d(-.7%,-.3%,0)}
   to{transform:scale(1.1) translate3d(.9%,.7%,0)}

@@ -24,8 +24,8 @@
   let sceneIndex=0, lastStatus=-1, nextSwitch=0;
 
   const scenes=jurassic?[
-    {id:'jungle',src:'assets/loading/jurassic-menu.svg?v=1',label:'PREVIEW // THE JUNGLE',tag:'THE SURFACE IS WAITING'},
-    {id:'jungle2',src:'assets/loading/Chapter4Thumbnail.svg?v=1',label:'PREVIEW // THE BOUNDARY WALL',tag:'EVERY DINOSAUR IS NAMED FRANK'}
+    {id:'jungle',src:'assets/loading/jurassic-jungle.jpg?v=1',label:'PREVIEW // THE JUNGLE',tag:'THE SURFACE IS WAITING'},
+    {id:'jungle2',src:'assets/loading/jurassic-boundary.jpg?v=1',label:'PREVIEW // THE BOUNDARY WALL',tag:'EVERY DINOSAUR IS NAMED FRANK'}
   ]:under?[
     {id:'caves',src:'assets/loading/caves.jpg?v=2',label:'PREVIEW // THE CAVES',tag:'THE DARK BELOW IS LISTENING'},
     {id:'horrid',src:'assets/loading/horrid.jpg?v=2',label:'PREVIEW // ROOM 150 \u2014 HORRID CAVE',tag:'IT HEARS EVERYTHING'}
