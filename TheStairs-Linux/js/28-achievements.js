@@ -121,6 +121,14 @@
       img:'assets/achievements/the-outside.png',
       cls:'ambush'
     },
+    jurassic_giant_win: {
+      id:'jurassic_giant_win',
+      name:'Blind Giant Outrun',
+      desc:'You outran the blind giant in The Jurassic Escape',
+      icon:'B',
+      img:'assets/achievements/blind-giant-survived.png',
+      cls:'rush'
+    },
     frank_survive: {
       id:'frank_survive',
       name:'Frankly Alive',
