@@ -190,8 +190,9 @@
   // wall-mounted bombs + thrown bomb projectiles
   let bombFxGroup = null, bombPickups = [], bombShots = [], bombsHeld = 0, bombThrowCd = 0, nearBomb = null;
   let bombHudEl = null;
-  // fake-white-door trap: red cage + Darklight torture -> bad ending
+  // fake-white-door trap: red cage + Darklight torture -> retry from the ending
   let trapStub = null, trapT = 0, trapFxT = 0, trapCage = null, trapBeams = [], trapCageMats = [], trapDoor = null;
+  let trapOverlayShown = false, deadMode = 'caught';
   // ending staircase + big room + 20-bomb throw sequence
   let arenaPhase = 'climb', arenaT = 0, arenaNearBomb = false, arenaBombShowT = 0;
   let arenaBombsTaken = false, arenaThrown = 0, arenaHits = 0, arenaDarklightGone = false;
@@ -239,7 +240,7 @@
       '</div>';
     document.body.appendChild(deadEl);
     const rb = document.getElementById('jeRetryBtn'), qb = document.getElementById('jeQuitBtn');
-    if(rb) rb.addEventListener('click', function(){ retryRun(); });
+    if(rb) rb.addEventListener('click', function(){ if(deadMode === 'trap') retryTrap(); else retryRun(); });
     if(qb) qb.addEventListener('click', function(){
       try{ if(stage !== 'idle') resetFinale(); }catch(e){}
       try{ seriesQuitToMenu(); }catch(e){ try{ quitToMenu(); }catch(e2){} }
@@ -272,6 +273,7 @@
     if(!fxEl) return;
     if(stage === 'idle'){ fxEl.style.display = 'none'; return; }
     if(stage === 'card'){ fxEl.style.display = 'none'; return; }
+    if(stage === 'trap' && trapOverlayShown){ fxEl.style.display = 'none'; return; }
     fxEl.style.display = 'block';
     let gOp = 0;
     if(stage === 'glitch') gOp = 0.55 + 0.35 * Math.abs(Math.sin(T * 11));
@@ -2484,7 +2486,7 @@
     restoreTrapDoor();
   }
   function resetTrapState(){
-    trapStub = null; trapT = 0; trapFxT = 0;
+    trapStub = null; trapT = 0; trapFxT = 0; trapOverlayShown = false;
     hideTrapFx();
   }
   function checkFakeDoors(){
@@ -2502,7 +2504,8 @@
   }
   function startFakeDoorTrap(st){
     if(stage !== 'run' || !st) return;
-    trapStub = st; trapT = 0; trapFxT = 0;
+    trapStub = st; trapT = 0; trapFxT = 0; trapOverlayShown = false;
+    if(deadEl){ deadEl.classList.remove('show'); deadEl.style.display = 'none'; }
     stage = 'trap'; T = 0;
     moving = false; lockHeld = false;
     clearBombShots();
@@ -2548,6 +2551,7 @@
     updateDom();
   }
   function updateFakeDoorTrap(dt){
+    if(trapOverlayShown) return;
     trapT += dt;
     if(trapCage && trapCage.visible){
       const pulseK = .62 + .3 * Math.abs(Math.sin(totalT * 9));
@@ -2603,7 +2607,75 @@
     updateWhiteDoor(dt);
     updatePools(dt);
     setPrompt('');
-    if(trapT >= TRAP_TIME) showCard('fake');
+    if(trapT >= TRAP_TIME) showTrapRetry();
+  }
+  function showDeadOverlay(mode){
+    if(!deadEl) return;
+    deadMode = mode || 'caught';
+    const title = deadEl.querySelector('.jdTitle');
+    const text = deadEl.querySelector('.jdText');
+    const btn = document.getElementById('jeRetryBtn');
+    if(deadMode === 'trap'){
+      if(title) title.textContent = 'WRONG WHITE DOOR';
+      if(text) text.textContent = 'The white door was fake. Darklight trapped you in the hallway and tortured you — but this is not the end. Try again from here.';
+      if(btn) btn.textContent = 'TRY AGAIN';
+    }else{
+      if(title) title.textContent = 'DARKLIGHT CAUGHT YOU';
+      if(text) text.textContent = 'Darklight caught you before you reached the white door.';
+      if(btn) btn.textContent = 'TRY AGAIN';
+    }
+    deadEl.style.display = 'flex';
+    requestAnimationFrame(function(){ if(deadEl) deadEl.classList.add('show'); });
+  }
+  function showTrapRetry(){
+    if(trapOverlayShown) return;
+    trapOverlayShown = true;
+    capT = 0; capHold = 0;
+    if(capEl) capEl.className = '';
+    if(fxEl) fxEl.style.display = 'none';
+    document.body.classList.remove('jeCine');
+    try{ if(document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); }catch(e){}
+    showDeadOverlay('trap');
+    updateDom();
+  }
+  function retryTrap(){
+    if(stage !== 'trap' || !trapStub) return;
+    const st = trapStub;
+    if(deadEl){ deadEl.classList.remove('show'); deadEl.style.display = 'none'; }
+    trapOverlayShown = false;
+    resetTrapState();
+    tintRGB = [255, 28, 20]; tintVal = 0; shakeVal = 0; flashVal = 0;
+    capT = 0; capHold = 0;
+    if(capEl) capEl.className = '';
+    clearCap();
+    for(const k in keys) keys[k] = false;
+    const along = STUB_LEN - 9.3;
+    player.x = st.face.x + st.dx * along;
+    player.y = st.face.z + st.dz * along;
+    player.yaw = Math.atan2(-st.dz, -st.dx);
+    player.pitch = 0; lastYaw = player.yaw;
+    player.level = 0; player.floorH = 0; player.vy = 0;
+    hidden = null; crouching = false; moving = false;
+    stage = 'run'; T = 0; moving = false; lockHeld = false;
+    if(lockGroup) lockGroup.visible = false;
+    const proj = pathOf(player.x, player.y);
+    playerS = proj.s;
+    chaseMode = 'hall';
+    chaseS = Math.max(0, proj.s - 9.0);
+    const cp = pathPointAt(chaseS);
+    chaseX = cp.x; chaseZ = cp.z;
+    bombStunT = 0; bombSlowT = 0; chaseGraceT = 2.4;
+    clearBombShots();
+    hallIndex = hallNumberAtS(playerS);
+    document.body.classList.remove('jeGlitch', 'jeCine');
+    setPrompt('');
+    cap('', 'WRONG WHITE DOOR — TURN BACK!', 'sys', 1.8, 0);
+    if(darkRoot){ darkRoot.visible = true; darkRoot.position.set(chaseX, .32, chaseZ); }
+    if(brightRoot) brightRoot.visible = false;
+    runSnd.start();
+    paused = false;
+    try{ requestLock(); }catch(e){}
+    updateDom();
   }
   function resetJunctionBlocks(){
     for(const jb of JUNCTION_BLOCK){
@@ -3506,10 +3578,7 @@
       updatePools(dt);
       setPrompt('');
       if(caughtT >= .7 && once('deadOv')){
-        if(deadEl){
-          deadEl.style.display = 'flex';
-          requestAnimationFrame(function(){ if(deadEl) deadEl.classList.add('show'); });
-        }
+        showDeadOverlay('caught');
       }
     }
     else if(stage === 'white'){
@@ -3753,6 +3822,7 @@
     document.body.classList.remove('jeActive', 'jeGlitch', 'jeCine');
     if(fxEl) fxEl.style.display = 'none';
     if(deadEl){ deadEl.classList.remove('show'); deadEl.style.display = 'none'; }
+    trapOverlayShown = false;
     if(glitchEl) glitchEl.style.opacity = '0';
     if(flashEl) flashEl.style.opacity = '0';
     if(tintEl){ tintEl.style.opacity = '0'; tintEl.style.background = 'transparent'; }
@@ -3836,7 +3906,7 @@
   const _jePrevUpdate = update;
   update = function(dt){
     if(stage !== 'idle'){
-      if(stage === 'card'){ paused = true; moving = false; return; }
+      if(stage === 'card' || (stage === 'trap' && trapOverlayShown)){ paused = true; moving = false; return; }
       paused = false;
       tick(dt == null ? .016 : dt);
       try{ autoSaveT = 0; }catch(e){}
@@ -3911,6 +3981,15 @@
       if(BLOCK_CARD[k]){ e.preventDefault(); e.stopImmediatePropagation(); }
       return;
     }
+    if(stage === 'trap' && trapOverlayShown){
+      if(k === 'enter' || k === ' ' || k === 'e'){
+        e.preventDefault(); e.stopImmediatePropagation();
+        retryTrap();
+      }else if(BLOCK[k]){
+        e.preventDefault(); e.stopImmediatePropagation();
+      }
+      return;
+    }
     if(BLOCK[k]){ e.preventDefault(); e.stopImmediatePropagation(); return; }
     if(lockHeld && (stage === 'showdown' || stage === 'run') && (k === ' ' || k === 'enter' || k === 'e')){
       e.preventDefault(); e.stopImmediatePropagation();
@@ -3942,6 +4021,7 @@
     reset: resetFinale,
     showCard: showCard,
     retry: retryRun,
+    retryTrap: retryTrap,
     struggle: function(amt){ struggle(amt == null ? .16 : amt); },
     get stage(){ return stage; },
     get hall(){ return hallIndex; },
