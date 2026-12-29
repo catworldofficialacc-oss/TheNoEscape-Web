@@ -91,6 +91,11 @@
   }
   let BARRIER_S = 0, BARRIER_PT = null, BARRIER_X = 0, BARRIER_Z = 0;
   let DOOR_AT = { x: 0, z: 0 };
+  const HALL_ACTOR_SC = .46;
+  // Darklight is faster than the player's 5.2 sprint: bombs are the only way
+  // to slow him down enough to survive the hallway chase.
+  const CHASE_BASE = 6.2, CHASE_RAMP = .035, CHASE_MAX = 7.2;
+  const BOMB_TAKE_DIST = 3.0, BOMB_SPEED = 16.5, BOMB_COOLDOWN = .38, BOMB_SLOW = 3.4, BOMB_KNOCKBACK = 4.5;
   function rebuildHallData(count){
     HALL_COUNT = Math.max(2, count | 0);
     HALL_DIRS = [];
