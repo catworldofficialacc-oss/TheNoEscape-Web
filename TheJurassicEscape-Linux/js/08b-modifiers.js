@@ -51,18 +51,16 @@
     }catch(e){ return null; }
   }
   function progressUnlocked(){
-    var p = {};
+    var p = {}, c = null;
     try{
       var raw = localStorage.getItem(SERIES_KEY);
       if(raw) p = JSON.parse(raw) || {};
     }catch(e){}
-    var c = parseCookie(SERIES_KEY);
-    if(c && typeof c === 'object'){
-      for(var k in c) if(c[k]) p[k] = c[k];
-    }
+    c = parseCookie(SERIES_KEY);
     for(var i = 0; i < SERIES_IDS.length; i++){
-      var e = p[SERIES_IDS[i]];
-      if(!e || !e.completedAt) return false;
+      var id = SERIES_IDS[i];
+      var a = p[id], b = (c && typeof c === 'object') ? c[id] : null;
+      if(!(a && a.completedAt) && !(b && b.completedAt)) return false;
     }
     return true;
   }
@@ -117,9 +115,13 @@
         m.followerStairs && m.biggerMazes);
     }catch(e){ return false; }
   }
+  function clearState(){
+    state = copy(DEFAULTS);
+    try{ localStorage.removeItem(KEY); }catch(e){}
+  }
   function set(key, value){
     if(!(key in DEFAULTS)) return get();
-    if(!isUnlocked(true)){ refreshDom(); return get(); }
+    if(!isUnlocked(true)){ clearState(); refreshDom(); return get(); }
     var prev = copy(state);
     if(typeof DEFAULTS[key] === 'boolean') state[key] = !!value;
     else state[key] = tri(value);
@@ -130,8 +132,7 @@
   function apply(obj){
     var prev = copy(state);
     if(!isUnlocked(true)){
-      state = copy(DEFAULTS);
-      persist();
+      clearState();
       notify(prev);
       return copy(state);
     }
@@ -698,7 +699,7 @@
   };
 
   load();
-  if(!isUnlocked(true)) state = copy(DEFAULTS);
+  if(!isUnlocked(true)) clearState();
   ensureDom();
   refreshDom();
 

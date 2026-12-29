@@ -230,6 +230,7 @@ img{user-select:none;-webkit-user-drag:none}
 }
 .lockHint b{color:#d8dee2;font-weight:800}
 .lockHint .ok{color:var(--red-soft)}
+.lockHint.denied{color:#ffb3aa;font-size:clamp(10px,1.15vw,13px);letter-spacing:.22em}
 
 /* ------------------------------- footer ------------------------------- */
 .seriesFoot{

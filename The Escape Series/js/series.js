@@ -42,6 +42,8 @@
 
   const params=new URLSearchParams(location.search);
   const PREVIEW=params.get('all')==='1'||params.get('chapters')==='all';
+  const LOCKED_REQ=(params.get('locked')||'').toLowerCase();
+  const DENIED_MSG='Sorry bub, you have to actually finish the previous chapter.';
 
   const $=id=>document.getElementById(id);
   const splash=$('catSplash'), series=$('series'), row=$('chapterRow');
@@ -67,7 +69,9 @@
     }catch(e){}
     const c=parseCookie(PROGRESS_KEY);
     if(c&&typeof c==='object'){
-      for(const k of Object.keys(c)) if(!p[k]) p[k]=c[k];
+      for(const k of Object.keys(c)){
+        if(!p[k]||(!p[k].completedAt&&c[k]&&c[k].completedAt)) p[k]=c[k];
+      }
     }
     // Keep both stores in sync so clears survive a cleared cookie or storage.
     try{
@@ -110,6 +114,7 @@
   function build(){
     const p=readProgress();
     lastSignature=signature(p);
+    lockHint.classList.remove('denied');
     const list=GAMES;
     row.innerHTML='';
     cards=[];
@@ -158,6 +163,11 @@
       const nextUncleared=list.find(g=>!beats(p,g));
       lockHint.innerHTML='Chapter '+((nextUncleared&&nextUncleared.chapter)||1)+' ready &mdash; <span class="ok">clears are saved automatically</span>';
     }
+    const requested=list.find(g=>g.id===LOCKED_REQ);
+    if(requested&&!isUnlocked(requested,p)){
+      lockHint.textContent=DENIED_MSG;
+      lockHint.classList.add('denied');
+    }
     if(location.protocol==='file:'){
       lockHint.innerHTML+=' &nbsp;/&nbsp; opened from disk &mdash; use the series shortcut for the full game';
     }
@@ -183,8 +193,8 @@
     if(launching)return;
     const prog=p||readProgress();
     if(!isUnlocked(g,prog)){
-      const prev=prevGame(g);
-      lockHint.innerHTML='Chapter '+g.chapter+' locked &mdash; finish <b>'+(prev?prev.title:'the previous chapter')+'</b> first';
+      lockHint.textContent=DENIED_MSG;
+      lockHint.classList.add('denied');
       tick();
       return;
     }
@@ -218,6 +228,7 @@
   splash.addEventListener('pointerdown',skipSplash);
   splash.addEventListener('keydown',skipSplash);
   setTimeout(skipSplash,SPLASH_MS);
+  if(LOCKED_REQ) setTimeout(skipSplash,60);
 
   /* ---------------- music (menu theme: TESTheme.wav) ---------------- */
   let AC=null,master=null,musicGain=null,musicSrc=null,themeBuf=null,themePromise=null;

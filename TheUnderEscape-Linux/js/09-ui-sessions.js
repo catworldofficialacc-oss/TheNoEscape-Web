@@ -128,18 +128,25 @@ function deleteSession(i){
   catch(err){menuSay("Could not delete: "+err.message)}
 }
 function resetProgress(){
-  const ok = (typeof confirm==="function") ? confirm("Reset achievements, buddy unlocks, and all saved sessions?\n\nThis keeps coins/settings.") : true;
+  const ok = (typeof confirm==="function") ? confirm("Reset achievements, buddy unlocks, cleared chapters, modifiers, and all saved sessions?\n\nThis keeps coins/settings.") : true;
   if(!ok) return;
   try{
-    const META_KEY="underescape_meta_v1";
-    const SESS_PREFIX="underescape_session_v1_";
-    Object.keys(localStorage).filter(k=>k.startsWith(SESS_PREFIX)).forEach(k=>localStorage.removeItem(k));
-    const m=JSON.parse(localStorage.getItem(META_KEY)||"{}");
-    delete m.achievements;
-    delete m.unlocks;
-    localStorage.setItem(META_KEY, JSON.stringify(m));
-    ["tne_buddy_type","tne_buddy_variant","tne_rush_buddy_variant"].forEach(k=>localStorage.removeItem(k));
-    document.cookie="tne_shared_achievements_v1=; path=/; max-age=0; SameSite=Lax";
+    const META_KEYS=["doors3d_meta_v1","underescape_meta_v1","stairscape_meta_v1","jurassic_meta_v1"];
+    const SESS_PREFIXES=["doors3d_session_v1_","underescape_session_v1_","stairscape_session_v1_","jurassic_session_v1_"];
+    Object.keys(localStorage).filter(k=>SESS_PREFIXES.some(p=>k.startsWith(p))).forEach(k=>localStorage.removeItem(k));
+    META_KEYS.forEach(k=>{
+      try{
+        const raw=localStorage.getItem(k);
+        if(!raw) return;
+        const m=JSON.parse(raw)||{};
+        delete m.achievements;
+        delete m.unlocks;
+        localStorage.setItem(k,JSON.stringify(m));
+      }catch(e){}
+    });
+    ["tne_buddy_type","tne_buddy_variant","tne_rush_buddy_variant","tne_modifiers_v1","tne_series_progress_v1"].forEach(k=>localStorage.removeItem(k));
+    document.cookie="tne_shared_achievements_v1=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
+    document.cookie="tne_series_progress_v1=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
   }catch(err){}
   try{ location.reload(); }catch(err){ menuSay("Reset saved. Restart the game."); }
 }
