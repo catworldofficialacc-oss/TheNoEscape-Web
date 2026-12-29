@@ -67,7 +67,36 @@ if(typeof DEATH_MSGS !== 'undefined' && DEATH_MSGS){
 }
 
 /* ---------- small helpers ---------- */
-function floorNow(){ return stairChapter(room) && stairFloorRoom(room); }
+let chaosStalkT = 0;
+function stairFollowMod(){
+  try{ return !!(window.TNEMods && TNEMods.get && TNEMods.get().followerStairs); }catch(e){ return false; }
+}
+function stairFlightNow(){ return stairChapter(room) && !stairFloorRoom(room); }
+function stairFollowNow(){ return stairFlightNow() && stairFollowMod(); }
+function followerRoomNow(){ return stairFloorRoom(room) || stairFollowNow() || (stairFlightNow() && chaosStalkT > 0); }
+function floorNow(){ return followerRoomNow(); }
+function stairGroundAtPoint(x, y){
+  if(!stairFlightNow()) return 0;
+  const sc = window.StairsChapter;
+  if(!sc || typeof sc.groundAt !== 'function') return null;
+  return sc.groundAt(x, y);
+}
+function surfaceGround(x, y){
+  if(stairFlightNow()) return stairGroundAtPoint(x, y);
+  return 0;
+}
+function stairSpawnPoint(){
+  if(stairFloorRoom(room)) return FLOOR_START;
+  const east = typeof stairDir === 'function' ? stairDir(room) > 0 : true;
+  const lane = typeof stairFlightLane === 'function' ? stairFlightLane(room) : {c: 12.65};
+  const a = east ? 2.4 : COLS - 2.4;
+  const b = east ? 5.4 : COLS - 5.4;
+  let landingElev = false;
+  try{ landingElev = !!(window.StairsFloors && window.StairsFloors.landingElevatorRoom && window.StairsFloors.landingElevatorRoom(room)); }catch(e){}
+  const useB = landingElev || Math.abs(player.x - a) < Math.abs(player.x - b);
+  return {x: useB ? b : a, y: lane.c};
+}
+function followStartPoint(){ return stairFloorRoom(room) ? FLOOR_START : stairSpawnPoint(); }
 function sf(){ return window.StairsFloors || null; }
 function floorPowered(){ const a = sf(); return !!(a && a.elevatorPowered && a.elevatorPowered()); }
 function mapBoardBurned(){ const a = sf(); return !!(a && a.mapBoardBurned && a.mapBoardBurned()); }
@@ -173,13 +202,23 @@ function cellOpen(ix, iy){
   return ix >= 0 && iy >= 0 && ix < COLS && iy < ROWS && map[iy] && map[iy][ix] === '.';
 }
 function cellOpenAt(x, y){ return cellOpen(Math.floor(x), Math.floor(y)); }
+function cellWalkable(ix, iy){
+  if(!cellOpen(ix, iy)) return false;
+  if(stairFlightNow()){
+    const g = stairGroundAtPoint(ix + 0.5, iy + 0.5);
+    return g != null;
+  }
+  return true;
+}
 function doorEdgeBlocked(ax, ay, bx, by){
+  if(!stairFloorRoom(room)) return false;
   if(doorPassable()) return false;
   if((ax < 18) === (bx < 18)) return false;
   const z = Math.min(ay, by);
   return z >= DOOR_Z0 && z <= DOOR_Z1;
 }
 function boardBlocked(nx, ny, r){
+  if(!stairFloorRoom(room)) return false;
   const a = sf();
   if(!a || mapBoardBurned() || !a.mapBoard) return false;
   const b = a.mapBoard(); if(!b) return false;
@@ -193,13 +232,25 @@ function pointWalkable(x, y, r){
   if(x < 1 + rad || x > COLS - 1 - rad || y < 1 + rad || y > ROWS - 1 - rad) return false;
   if(!cellOpenAt(x - rad, y - rad) || !cellOpenAt(x + rad, y - rad) ||
      !cellOpenAt(x - rad, y + rad) || !cellOpenAt(x + rad, y + rad)) return false;
-  if(boardBlocked(x, y, rad)) return false;
-  if(!doorPassable() && Math.abs(x - ELEV_DOOR_X) < rad + 0.06 && y > DOOR_Z0 - rad && y < DOOR_Z1 + rad) return false;
+  if(stairFlightNow()){
+    const g0 = stairGroundAtPoint(x, y);
+    if(g0 == null) return false;
+    for(const [sx, sy] of [[-rad, -rad], [rad, -rad], [-rad, rad], [rad, rad]]){
+      const g = stairGroundAtPoint(x + sx, y + sy);
+      if(g == null || Math.abs(g - g0) > 0.42) return false;
+    }
+  }
+  if(stairFloorRoom(room) && boardBlocked(x, y, rad)) return false;
+  if(stairFloorRoom(room) && !doorPassable() && Math.abs(x - ELEV_DOOR_X) < rad + 0.06 && y > DOOR_Z0 - rad && y < DOOR_Z1 + rad) return false;
   return true;
 }
 function followerCanOccupy(nx, ny, ox, oy){
   if(!pointWalkable(nx, ny, 0.2)) return false;
-  if(!doorPassable() && (ox - ELEV_DOOR_X) * (nx - ELEV_DOOR_X) <= 0 &&
+  if(stairFlightNow()){
+    const g0 = surfaceGround(ox, oy), g1 = surfaceGround(nx, ny);
+    if(g0 == null || g1 == null || Math.abs(g1 - g0) > 0.42) return false;
+  }
+  if(stairFloorRoom(room) && !doorPassable() && (ox - ELEV_DOOR_X) * (nx - ELEV_DOOR_X) <= 0 &&
      ny > DOOR_Z0 && ny < DOOR_Z1) return false;
   return true;
 }
@@ -210,7 +261,8 @@ function lineWalkable(x0, y0, x1, y1){
   for(let i = 1; i <= n; i++){
     const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
     if(!cellOpenAt(x, y)) return false;
-    if(!doorPassable() && (px < ELEV_DOOR_X) !== (x < ELEV_DOOR_X) && y > DOOR_Z0 && y < DOOR_Z1) return false;
+    if(stairFlightNow() && stairGroundAtPoint(x, y) == null) return false;
+    if(stairFloorRoom(room) && !doorPassable() && (px < ELEV_DOOR_X) !== (x < ELEV_DOOR_X) && y > DOOR_Z0 && y < DOOR_Z1) return false;
     px = x; py = y;
   }
   return true;
@@ -218,15 +270,15 @@ function lineWalkable(x0, y0, x1, y1){
 function nearestOpenCell(ix, iy){
   let best = null, bd = Infinity;
   for(let y = 0; y < ROWS; y++) for(let x = 0; x < COLS; x++){
-    if(!cellOpen(x, y)) continue;
+    if(!cellWalkable(x, y)) continue;
     const d = (x - ix) * (x - ix) + (y - iy) * (y - iy);
     if(d < bd){ bd = d; best = {x, y}; }
   }
   return best || {x: 1, y: 10};
 }
 function bfsCells(sx, sy, gx, gy){
-  if(!cellOpen(sx, sy)){ const n = nearestOpenCell(sx, sy); sx = n.x; sy = n.y; }
-  if(!cellOpen(gx, gy)){ const n = nearestOpenCell(gx, gy); gx = n.x; gy = n.y; }
+  if(!cellWalkable(sx, sy)){ const n = nearestOpenCell(sx, sy); sx = n.x; sy = n.y; }
+  if(!cellWalkable(gx, gy)){ const n = nearestOpenCell(gx, gy); gx = n.x; gy = n.y; }
   const W = COLS, H = ROWS, start = sy * W + sx, goal = gy * W + gx;
   const prev = new Int32Array(W * H); prev.fill(-1);
   const q = new Int32Array(W * H); let qh = 0, qt = 0;
@@ -237,7 +289,7 @@ function bfsCells(sx, sy, gx, gy){
     const cx = cur % W, cy = (cur / W) | 0;
     for(let k = 0; k < 4; k++){
       const nx = cx + DIRS[k][0], ny = cy + DIRS[k][1];
-      if(!cellOpen(nx, ny)) continue;
+      if(!cellWalkable(nx, ny)) continue;
       if(doorEdgeBlocked(cx, cy, nx, ny)) continue;
       const ni = ny * W + nx;
       if(prev[ni] !== -1) continue;
@@ -373,7 +425,7 @@ function findBehindPoint(distance, requireLOS){
         if(d < 0.65) continue;
         const ang = base + a, x = player.x + Math.cos(ang) * d, y = player.y + Math.sin(ang) * d;
         if(!pointWalkable(x, y, 0.21)) continue;
-        if(!doorPassable() && ((player.x - ELEV_DOOR_X) * (x - ELEV_DOOR_X) <= 0) &&
+        if(stairFloorRoom(room) && !doorPassable() && ((player.x - ELEV_DOOR_X) * (x - ELEV_DOOR_X) <= 0) &&
            y > DOOR_Z0 && y < DOOR_Z1) continue;
         if(requireLOS && !lineWalkable(player.x, player.y, x, y)) continue;
         return {x, y};
@@ -395,7 +447,8 @@ function gazeLineBlocked(x0, y0, x1, y1){
   for(let i = 1; i < n; i++){
     const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
     if(!cellOpenAt(x, y)) return true;
-    if(!doorPassable() && (px < ELEV_DOOR_X) !== (x < ELEV_DOOR_X) && y > DOOR_Z0 && y < DOOR_Z1) return true;
+    if(stairFlightNow() && stairGroundAtPoint(x, y) == null) return true;
+    if(stairFloorRoom(room) && !doorPassable() && (px < ELEV_DOOR_X) !== (x < ELEV_DOOR_X) && y > DOOR_Z0 && y < DOOR_Z1) return true;
     px = x; py = y;
   }
   return false;
@@ -773,7 +826,7 @@ function buildLeverView(){
   S.leverShown = true;
 }
 function ensureLever(){
-  if(!floorNow() || !floorPowered()) return;
+  if(!stairFloorRoom(room) || !floorPowered()) return;
   if(S.lever && S.lever.group && S.lever.group.parent === world) return;
   buildLeverView();
 }
@@ -1070,7 +1123,8 @@ function poseCryPose(dt, k){
 function updateVisualFromState(dt){
   const rig = S.rig;
   if(!S.mesh || !rig) return;
-  S.mesh.position.set(S.x, 0, S.y);
+  const gy = surfaceGround(S.x, S.y);
+  S.mesh.position.set(S.x, gy == null ? 0 : gy, S.y);
   if(S.state === 'follow' || S.state === 'retreat' || S.state === 'zip'){
     S.mesh.rotation.set(0, S.yaw, 0);
     S.mesh.visible = true;
@@ -1131,7 +1185,7 @@ function escapeHands(){
   retractCameraHands(false);
   sndHandsRetract();
   S.state = 'zip'; S.zipT = 0; S.handsT = 0; S.handsEventT = 0; S.stareT = 0;
-  S.zipTarget = findBehindPoint(CFG.FOLLOW_GAP + 0.35, false) || {x: FLOOR_START.x, y: FLOOR_START.y};
+  S.zipTarget = findBehindPoint(CFG.FOLLOW_GAP + 0.35, false) || followStartPoint();
   S.path = []; S.repathT = 0; S.pathGoal = null;
   ensurePath(S.zipTarget.x, S.zipTarget.y, true);
   S.floorT = Math.min(S.floorT, CFG.FLOOR_TIMEOUT - 4);
@@ -1149,6 +1203,7 @@ function enterCrazed(timeout){
   S.path = []; S.repathT = 0; S.pathGoal = null;
 }
 function startIncinerator(){
+  if(!stairFloorRoom(room)) return;
   if(S.state === 'burning' || S.state === 'crying' || S.state === 'gone') return;
   if(S.burned) return;
   const a = sf();
@@ -1272,7 +1327,7 @@ function updateFollower(dt){
   if(S.state === 'zip'){
     S.zipT += dt;
     S.moveAmt = Math.min(S.moveAmt, 0.6);
-    const tgt = S.zipTarget || findBehindPoint(CFG.FOLLOW_GAP, false) || {x: FLOOR_START.x, y: FLOOR_START.y};
+    const tgt = S.zipTarget || findBehindPoint(CFG.FOLLOW_GAP, false) || followStartPoint();
     const moved = moveTowardGoal(tgt.x, tgt.y, dt, CFG.ZIP_SPEED, true);
     if(moved > 0.001) faceDir(S.lastMoveX, S.lastMoveY);
     const atTgt = Math.hypot(tgt.x - S.x, tgt.y - S.y) < 0.32;
@@ -1291,7 +1346,8 @@ function updateFollower(dt){
       S.path = []; S.repathT = 0; S.pathGoal = null;
     }
     S.moveAmt = 0;
-    moveTowardGoal(FLOOR_START.x, FLOOR_START.y, dt, CFG.RETREAT_SPEED, true);
+    const home = followStartPoint();
+    moveTowardGoal(home.x, home.y, dt, CFG.RETREAT_SPEED, true);
     faceDir(player.x - S.x, player.y - S.y);
     updateVisualFromState(dt);
     return;
@@ -1342,7 +1398,7 @@ function ensureVignette(){
 }
 function updateVignette(dt){
   let op = 0;
-  if(S.active && started && !dead && !menuOn && !paused && !intro.on && stairFloorRoom(room)){
+  if(S.active && started && !dead && !menuOn && !paused && !intro.on && followerRoomNow()){
     if(S.state === 'hands') op = 0.62 + 0.2 * clamp(S.handsEventT / CFG.HANDS_GRACE, 0, 1);
     else if(S.state === 'crazed') op = 0.46;
     else if(S.state === 'timeout') op = 0.65;
@@ -1369,7 +1425,8 @@ function hideVignette(){
 /* ---------- state / world lifecycle ---------- */
 function resetFollowerState(roomNo){
   S.active = false; S.room = roomNo == null ? -1 : roomNo; S.state = 'idle';
-  S.x = FLOOR_START.x; S.y = FLOOR_START.y; S.yaw = 0; S.moveAngle = 0;
+  const sp0 = followStartPoint();
+  S.x = sp0.x; S.y = sp0.y; S.yaw = 0; S.moveAngle = 0;
   S.floorT = 0; S.stareT = 0; S.handsT = 0; S.handsEventT = 0; S.zipT = 0; S.cryT = 0; S.burnT = 0;
   S.floorNo = 0; S.walkPhase = 0; S.moveAmt = 0; S.looked = false;
   S.lastPX = null; S.lastPY = null; S.lastMoveX = 0; S.lastMoveY = 0;
@@ -1398,7 +1455,8 @@ function spawnFollowerMesh(){
   const root = buildFollowerMesh();
   S.mesh = root; S.rig = root.userData.rig;
   S.bodyMat = S.rig.mats.body; S.tearMat = S.rig.mats.tear; S.eyeMat = S.rig.mats.eye;
-  root.position.set(S.x, 0, S.y);
+  const gy = surfaceGround(S.x, S.y);
+  root.position.set(S.x, gy == null ? 0 : gy, S.y);
   root.rotation.y = S.yaw;
   if(S.state === 'crying'){
     const fade = clamp(1 - (S.cryT - CFG.CRY_HOLD) / CFG.CRY_FADE, 0, 1);
@@ -1408,12 +1466,14 @@ function spawnFollowerMesh(){
   world.add(root);
 }
 function prepareFloorVisuals(){
-  if(!stairFloorRoom(room)) return;
+  if(!followerRoomNow()) return;
   S.active = true;
-  ensureLever();
-  if(S.burned){
-    createCharOverlay();
-    if(S.state === 'burning') buildBurnFx();
+  if(stairFloorRoom(room)){
+    ensureLever();
+    if(S.burned){
+      createCharOverlay();
+      if(S.state === 'burning') buildBurnFx();
+    }
   }
   if(S.state !== 'gone') spawnFollowerMesh();
   updateVisualFromState(0);
@@ -1429,15 +1489,17 @@ buildWorld = function(){
   S.mesh = null; S.rig = null; S.lever = null; S.leverShown = false;
   S.burnFx = null; S.charMesh = null; S.eyeMat = null; S.bodyMat = null; S.tearMat = null;
 
-  if(!stairFloorRoom(room)){
+  if(!followerRoomNow()){
     if(S.room !== room || S.active) resetFollowerState(room);
     else { S.room = room; S.active = false; hideVignette(); }
     return;
   }
   if(S.room !== room){
     resetFollowerState(room);
-    S.active = true; S.state = 'follow'; S.floorNo = stairFloorNo(room) || 1;
-    S.x = FLOOR_START.x; S.y = FLOOR_START.y; S.yaw = 0;
+    S.active = true; S.state = 'follow';
+    S.floorNo = stairFloorRoom(room) ? (stairFloorNo(room) || 1) : 0;
+    const sp = followStartPoint();
+    S.x = sp.x; S.y = sp.y; S.yaw = 0;
     S.lastPX = null; S.lastPY = null;
     S.trail = [{x: player.x, y: player.y}];
   }else{
@@ -1475,9 +1537,14 @@ interact = function(){
 
 const _prevUpdate = update;
 update = function(dt){
+  if(chaosStalkT > 0) chaosStalkT = Math.max(0, chaosStalkT - dt);
   _prevUpdate.apply(this, arguments);
 
-  if(!stairFloorRoom(room)){
+  if(!followerRoomNow()){
+    if(S.active || S.mesh){
+      cleanupFollowerObjects();
+      resetFollowerState(room);
+    }
     if(S.camHands) S.camHands.group.visible = false;
     hideVignette();
     return;
@@ -1485,7 +1552,7 @@ update = function(dt){
   if(preloading) return;
 
   // Override the prompt text that 35's floorPrompt() leaves blank for our lever.
-  if(!dead && started && !menuOn && !paused && !intro.on && !window.r3Cutscene &&
+  if(stairFloorRoom(room) && !dead && started && !menuOn && !paused && !intro.on && !window.r3Cutscene &&
      msgT <= 0 && !hidden && !(sf() && sf().isRiding && sf().isRiding())){
     const n = near();
     if(n && n.type === 'fireLever'){
@@ -1505,15 +1572,31 @@ update = function(dt){
     if(S.camHands) S.camHands.group.visible = S.handAnim.visible;
     return;
   }
+  if(!S.active && followerRoomNow()){
+    if(S.room !== room){
+      S.room = room; S.active = true; S.state = 'follow'; S.burned = false;
+      S.floorT = 0; S.stareT = 0; S.handsT = 0; S.handsEventT = 0;
+      S.floorNo = stairFloorRoom(room) ? (stairFloorNo(room) || 1) : 0;
+      const sp = followStartPoint(); S.x = sp.x; S.y = sp.y;
+      S.trail = [{x: player.x, y: player.y}]; S.lastPX = null; S.lastPY = null;
+      prepareFloorVisuals();
+    }else{
+      S.active = true;
+      if(S.state === 'idle') S.state = 'follow';
+      prepareFloorVisuals();
+    }
+  }
   if(!S.active) return;
   if(S.room !== room){
     // Safety net if buildWorld was skipped for some reason.
     S.room = room; S.active = true; S.state = 'follow'; S.burned = false;
-    S.floorT = 0; S.stareT = 0; S.handsT = 0; S.handsEventT = 0; S.floorNo = stairFloorNo(room) || 1;
+    S.floorT = 0; S.stareT = 0; S.handsT = 0; S.handsEventT = 0;
+    S.floorNo = stairFloorRoom(room) ? (stairFloorNo(room) || 1) : 0;
+    const sp = followStartPoint(); S.x = sp.x; S.y = sp.y;
     S.trail = [{x: player.x, y: player.y}]; S.lastPX = null; S.lastPY = null;
     prepareFloorVisuals();
   }
-  ensureLever();
+  if(stairFloorRoom(room)) ensureLever();
   if(!S.mesh && S.state !== 'gone') spawnFollowerMesh();
 
   updateCameraHands(dt);
@@ -1524,6 +1607,7 @@ update = function(dt){
 
 const _prevRestart = restart;
 restart = function(){
+  chaosStalkT = 0;
   const r = _prevRestart.apply(this, arguments);
   cleanupFollowerObjects();
   resetFollowerState(room);
@@ -1545,11 +1629,37 @@ window.FollowerEntity = {
     };
   },
   get _state(){ return S; },
+  chaosAttack: function(mode){
+    try{
+      if(dead || !started || menuOn || paused) return false;
+      if(!stairFlightNow() && !stairFloorRoom(room)) return false;
+      if(stairFloorRoom(room) && S.burned) return false;
+      if(S.state === 'burning' || S.state === 'crying' || S.state === 'gone') return false;
+      if(stairFlightNow() && !stairFollowNow()) chaosStalkT = Math.max(chaosStalkT, 14);
+      if(!followerRoomNow()) return false;
+      if(!S.active || S.room !== room){
+        cleanupFollowerObjects();
+        resetFollowerState(room);
+        S.active = true; S.state = 'follow';
+        S.floorNo = stairFloorRoom(room) ? (stairFloorNo(room) || 1) : 0;
+        const sp = followStartPoint();
+        S.x = sp.x; S.y = sp.y;
+        S.trail = [{x: player.x, y: player.y}];
+        prepareFloorVisuals();
+      }
+      if(!S.mesh) spawnFollowerMesh();
+      if(mode === 'hunt'){ enterCrazed(true); return true; }
+      if(mode === 'crazed'){ enterCrazed(false); return true; }
+      if(S.state === 'hands') return false;
+      enterHands();
+      return true;
+    }catch(e){ return false; }
+  },
   triggerHands: function(){ if(S.active) enterHands(); },
   triggerCrazed: function(){ if(S.active) enterCrazed(false); },
   triggerTimeout: function(){ if(S.active) enterCrazed(true); },
   startBurn: function(){ if(S.active) startIncinerator(); },
   teleport: function(x, y){ S.x = x; S.y = y; S.path = []; S.repathT = 0; S.mesh = S.mesh; },
-  resetFloor: function(){ if(stairFloorRoom(room)){ cleanupFollowerObjects(); resetFollowerState(room); S.active = true; S.state = 'follow'; S.floorNo = stairFloorNo(room) || 1; S.trail = [{x: player.x, y: player.y}]; prepareFloorVisuals(); } }
+  resetFloor: function(){ if(followerRoomNow()){ cleanupFollowerObjects(); resetFollowerState(room); S.active = true; S.state = 'follow'; S.floorNo = stairFloorRoom(room) ? (stairFloorNo(room) || 1) : 0; const sp = followStartPoint(); S.x = sp.x; S.y = sp.y; S.trail = [{x: player.x, y: player.y}]; prepareFloorVisuals(); } }
 };
 })();

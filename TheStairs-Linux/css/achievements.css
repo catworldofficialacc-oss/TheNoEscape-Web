@@ -50,6 +50,9 @@
 .ach-icon.rush{ background:radial-gradient(circle at 30% 30%, #8fd3ff, #2a6fb3 72%); color:#06121d; }
 .ach-icon.ambush{ background:radial-gradient(circle at 30% 30%, #ffd59a, #ff7a3d 72%); color:#2a1205; }
 .ach-icon.crucified{ background:radial-gradient(circle at 30% 30%, #ff6b6b, #d10000 72%); color:#fff; box-shadow:0 0 0 2px rgba(209,0,0,0.25); border-color:rgba(255,120,120,0.55); }
+
+.ach-icon.chaos{ background:linear-gradient(135deg,#ff4d6d 0%,#7a1cff 55%,#2a0a4a 100%); color:#fff; box-shadow:0 0 0 2px rgba(160,60,255,0.35); border-color:rgba(255,170,220,0.6); }
+.ach-icon.horrid{ background:radial-gradient(circle at 30% 30%, #ff9d9d, #9e0000 72%); color:#fff; box-shadow:0 0 0 2px rgba(179,0,0,0.3); border-color:rgba(255,150,150,0.6); }
 .ach-text{min-width:0}
 .ach-label{font:700 10px/1.2 Arial, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#d7c08a; margin-bottom:3px}
 .ach-name{font:800 16px/1.2 Arial, sans-serif; color:#fff; margin-bottom:3px}

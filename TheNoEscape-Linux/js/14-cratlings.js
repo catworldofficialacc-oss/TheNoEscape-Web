@@ -31,7 +31,7 @@ function trailMaxIndex(level,lag){
 }
 function cratlingTargets(){
   const t=[];
-  if(!dead&&!hidden)t.push({x:player.x,y:player.y,level:player.level||0,moving:!!moving});
+  if(!dead&&!hidden)t.push({x:player.x,y:player.y,level:player.level||0,moving:!!moving||!!(window.TNEMods&&TNEMods.get().cratStill)});
   if(aiPartnerOn&&ai&&ai.room===room&&!ai.hiding)t.push({x:ai.x,y:ai.y,level:ai.level||0,moving:!!ai.moving});
   if(multiplayer)for(const [id,p] of peers){
     const d=p.d;if(d&&d.room===room&&!d.dead&&!d.hidden)t.push({x:d.x,y:d.y,level:d.level||0,moving:!!d.moving});
@@ -110,22 +110,22 @@ function update(dt){
   if(typeof amb.y!=="number")amb.y=entryY;
   if(amb.dir!==1&&amb.dir!==-1)amb.dir=1;
   const laneClear=(px,py)=>room===100||Math.abs(py-entryY)<2.6||(roomShape==="L"&&Math.abs(px-(COLS-2.5))<2.6);
-  if(rush.state==="wait"){rush.t-=dt;if(rush.t<=0){rush.state="warn";rush.t=3.4;whoopPlay();say("The lights flicker… HIDE!",3.4)}}
+  if(rush.state==="wait"){rush.t-=dt;if(rush.t<=0){const _rw=window.TNEMods&&TNEMods.get().rushFaster?2.2:3.4;rush.state="warn";rush.t=_rw;whoopPlay();say("The lights flicker… HIDE!",_rw)}}
   else if(rush.state==="warn"){rush.t-=dt;if(rush.t<=0){rush.state="go";rush.d=0;rush.dir=1}}
   else if(rush.state==="go"){
-    if(!cross.on&&!rush.banishing)rush.d+=cfg.rushSpd*dt;
+    if(!cross.on&&!rush.banishing)rush.d+=cfg.rushSpd*(window.TNEMods&&TNEMods.get().rushFaster?1.35:1)*dt;
     const rp=pathPos(roomPath,rush.d);rush.x=rp.x;rush.y=rp.y;
     if(!cross.on&&!rush.banishing&&!hidden&&laneClear(player.x,player.y)&&Math.hypot(rp.x-player.x,rp.y-player.y)<1.05){
       if(holdCross({kind:"Rush",x:rp.x,y:rp.y,level:player.level||0,ref:rush})){whoopStop()}
       else die("rush");
     }
-    if(rush.d>=walkLen){if(--rushRuns>0){rush.state="wait";rush.t=rand(2.5,5);say("Rush is gone… was that all?",2.5)}
+    if(rush.d>=walkLen){if(--rushRuns>0){rush.state="wait";const _rwt=rand(2.5,5)*(window.TNEMods&&TNEMods.get().rushFaster?.6:1);rush.t=_rwt;say("Rush is gone… was that all?",_rwt)}
       else{rush.state="done";setDark(true);say("Rush is gone… eyes open in the dark.",3); try{ window.Achievements&&window.Achievements.unlock&&window.Achievements.unlock('rush_survive'); }catch{} }}
   }
-  if(amb.state==="wait"){amb.t-=dt;if(amb.t<=0){amb.state="warn";amb.t=3;ambPlay();say("Ambush is coming… HIDE!",3)}}
+  if(amb.state==="wait"){amb.t-=dt;if(amb.t<=0){const _aw=window.TNEMods&&TNEMods.get().ambFaster?2:3;amb.state="warn";amb.t=_aw;ambPlay();say("Ambush is coming… HIDE!",_aw)}}
   else if(amb.state==="warn"){amb.t-=dt;if(amb.t<=0){amb.state="go";amb.d=0;amb.dir=1;amb.passes=0}}
   else if(amb.state==="go"){
-    if(!cross.on&&!amb.banishing)amb.d+=amb.dir*cfg.ambSpd*dt;
+    if(!cross.on&&!amb.banishing)amb.d+=amb.dir*cfg.ambSpd*(window.TNEMods&&TNEMods.get().ambFaster?1.35:1)*dt;
     const ap=pathPos(roomPath,amb.d);amb.x=ap.x;amb.y=ap.y;
     if(!cross.on&&!amb.banishing&&!hidden&&laneClear(player.x,player.y)&&Math.hypot(ap.x-player.x,ap.y-player.y)<1.05){
       if(holdCross({kind:"Ambush",x:ap.x,y:ap.y,level:player.level||0,ref:amb})){ambStop()}
@@ -134,9 +134,9 @@ function update(dt){
     if((amb.dir>0&&amb.d>=walkLen)||(amb.dir<0&&amb.d<=0)){
       amb.passes++;
       if(amb.passes>=amb.total){ambStop();
-      if(--ambRuns>0){amb.state="wait";amb.t=rand(3,6);amb.total=irand(2,4);amb.passes=0;say("The room is quiet…",2)}
+      if(--ambRuns>0){const _am=window.TNEMods?TNEMods.get():{};amb.state="wait";amb.t=rand(3,6)*(_am.ambFaster?.6:1);amb.total=_am.ambMore?irand(3,6):irand(2,4);amb.passes=0;say("The room is quiet…",2)}
       else{amb.state="done";say("The room is quiet… too quiet.",3); try{ window.Achievements&&window.Achievements.unlock&&window.Achievements.unlock('ambush_survive'); }catch{} if(!crats.length)spawnCrats(cratCount())}}
-      else{amb.state="pause";amb.t=rand(1.3,2.6);amb.dir*=-1;amb.d=amb.dir>0?0:walkLen}
+      else{amb.state="pause";amb.t=rand(1.3,2.6)*(window.TNEMods&&TNEMods.get().ambFaster?.6:1);amb.dir*=-1;amb.d=amb.dir>0?0:walkLen}
     }
   }else if(amb.state==="pause"){amb.t-=dt;if(amb.t<=0)amb.state="go";const ap=pathPos(roomPath,amb.d);amb.x=ap.x;amb.y=ap.y}
   let lt=trail[trail.length-1];
@@ -162,7 +162,7 @@ function update(dt){
       }
     }else{
       const targets=cratlingTargets();
-      const chasing=targets.some(t=>t.moving);
+      const chasing=targets.some(t=>t.moving)||crats.some(c=>c.chaos);
       if(chasing)for(const c of crats){
         if(c.banishing)continue;
         let tgt=null,bd=Infinity;
@@ -231,7 +231,7 @@ function update(dt){
 }
 
 function spawnCrats(n){
-  if(!darkRoom)return;
+  if(!darkRoom&&!(window.TNEMods&&TNEMods.get().cratBright))return;
   for(let i=0;i<n;i++)for(let t=0;t<300;t++){
     const x=irand(1,COLS-2),y=irand(1,ROWS-2),lv=room===100?(i%2):0;
     if(map[y][x]==="."&&(lv!==(player.level||0)||Math.hypot(x+.5-player.x,y+.5-player.y)>5)&&(lv!==0||!inStairs(x+.5,y+.5))){

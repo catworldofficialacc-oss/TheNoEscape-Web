@@ -224,7 +224,9 @@ function scheduleEncounters(){
   if(encounterDone.has(room)){rush={state:"wait",t:1e9,x:-3,y:entryY,d:0,dir:1};amb={state:"wait",t:1e9,x:-3,y:entryY,d:0,dir:1,passes:0,total:0};return}
   encounterDone.add(room);
   let rt=1e9;
-  const dif=Math.min(1,(room-1)/99),rb=1+Math.floor(dif*9),ab=1+Math.floor(dif*4);
+  const _m=(window.TNEMods&&TNEMods.get())||{};
+  const dif=Math.min(1,(room-1)/99),rb0=1+Math.floor(dif*9),ab0=1+Math.floor(dif*4);
+  const rb=_m.rushMore?Math.max(2,Math.round(rb0*1.6)+1):rb0,ab=_m.ambMore?Math.max(2,Math.round(ab0*1.6)+1):ab0;
   // Room 100 is the final puzzle/escape room — no Rush or Ambush encounters.
   const noRushAmbush=(room===100);
   let doRush=!noRushAmbush&&room>=nextRush;
@@ -236,15 +238,15 @@ function scheduleEncounters(){
   }
   if(doRush){
     rt=.1;rushRuns=irand(Math.ceil(rb/2),rb);
-    nextRush=room+irand(4,7);
-    if(nextAmb<room+4)nextAmb=room+irand(4,7);
+    nextRush=room+(_m.rushMore?irand(2,4):irand(4,7));
+    if(nextAmb<room+4)nextAmb=room+(_m.ambMore?irand(2,4):irand(4,7));
   }
   rush={state:"wait",t:rt,x:-3,y:entryY,d:0,dir:1};
   let at=1e9,tot=0;
   if(doAmb){
-    at=rt>1e8?.1:rand(8,14);tot=irand(2,4);ambRuns=irand(Math.ceil(ab/2),ab);
-    nextAmb=room+irand(4,7);
-    if(nextRush<room+4)nextRush=room+irand(4,7);
+    at=rt>1e8?.1:(_m.ambFaster?rand(5,9):rand(8,14));tot=_m.ambMore?irand(3,6):irand(2,4);ambRuns=irand(Math.ceil(ab/2),ab);
+    nextAmb=room+(_m.ambMore?irand(2,4):irand(4,7));
+    if(nextRush<room+4)nextRush=room+(_m.rushMore?irand(2,4):irand(4,7));
   }
   amb={state:"wait",t:at,x:-3,y:entryY,d:0,dir:1,passes:0,total:tot};
 }
@@ -268,7 +270,7 @@ function restoreRoom(s){
   renderCurrent();
   const bd=backDoorObj();
   if(bd){bd.state=s.backState||"intact";applyBackDoorState(bd)}
-  hud();
+  hud();if(window.TNEMods&&TNEMods.get().cratBright&&!crats.length&&room!==100)spawnCrats(cratCount());
 }
 function precacheNext(){
   const n=room+1;if(roomCache.has(n))return;

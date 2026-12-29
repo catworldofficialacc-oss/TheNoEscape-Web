@@ -1,7 +1,8 @@
 /* The No Escape — Darkness, effects, crucifix, intro sequence */
 function setDark(on){
   darkRoom=!!on;
-  if(darkRoom){if(!crats.length&&room!==100)spawnCrats(cratCount())}
+  const cratBright=!!(window.TNEMods&&TNEMods.get().cratBright);
+  if(darkRoom||cratBright){if(!crats.length&&room!==100)spawnCrats(cratCount())}
   else crats=[];
   hud();
 }

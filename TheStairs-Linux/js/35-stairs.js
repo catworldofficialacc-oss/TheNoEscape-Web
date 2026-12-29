@@ -188,6 +188,11 @@
   const MAP_W = 512, MAP_H = 416;
   const MAP_X = 14, MAP_Y = 54, MAP_WORLD_W = 384, MAP_WORLD_H = 336;
   function floorMapChoice(fno, layout){
+    if(layout && layout.big && layout.mapSpot){
+      let seed = ((0xA511E9B3 ^ Math.imul(fno, 2654435761)) >>> 0) || 1;
+      const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+      return {x: layout.mapSpot.x, y: layout.mapSpot.y, rot: Math.floor(rnd() * 4) * Math.PI / 2};
+    }
     const ex = new Set([
       FLOOR_ENTRY.bx + ',' + FLOOR_ENTRY.by,
       FLOOR_LOBBY.bx + ',' + FLOOR_LOBBY.by
@@ -509,6 +514,8 @@
      1m walls, carved with a randomised DFS. The south wall of the elevator
      lobby is kept solid for the gear panel. */
   function floorMazeLayout(fno){
+    const mods = window.TNEMods && TNEMods.get ? TNEMods.get() : null;
+    if(mods && mods.biggerMazes) return floorBigMazeLayout(fno);
     let seed = ((0x9E3779B9 ^ (Math.imul(fno, 2654435761))) >>> 0) || 1;
     const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
     const N = FLOOR_MAZE_N;
@@ -601,6 +608,141 @@
     return {map: m, gears};
   }
 
+  /* Bigger maze modifier: a dense 1x1-cell maze filling the same 24x21 floor
+     grid, carved with a randomised DFS between odd grid nodes. The entry room,
+     elevator lobby and lift cabin keep their original footprints, and a 2x2
+     map-board clearing is reserved so the floor map stays readable. */
+  function floorBigMazeLayout(fno){
+    let seed = ((0x9E3779B9 ^ (Math.imul(fno, 2654435761)) ^ 0x5BD1E995) >>> 0) || 1;
+    const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    const m = Array.from({length: ROWS}, () => Array(COLS).fill('#'));
+    const open = (x, y) => { if(x >= 0 && x < COLS && y >= 0 && y < ROWS) m[y][x] = '.'; };
+    const openRoom = (x0, y0, w, h) => {
+      for(let y = y0; y < y0 + h; y++) for(let x = x0; x < x0 + w; x++) open(x, y);
+    };
+    // Entry landing room (x 1..2, z 10..11), elevator lobby (x 16..17, z 10..11)
+    // and the lift cabin (x 18..20, z 10..11).
+    openRoom(1, 10, 2, 2);
+    openRoom(16, 10, 2, 2);
+    openRoom(18, 10, 3, 2);
+
+    const maxX = COLS - 3, maxY = ROWS - 3; // odd corridor nodes x 1..21, y 1..19
+    const inCabinZone = (x, y) => x >= 18 && y >= 9 && y <= 12;
+
+    // Reserve a 3x3 map-board clearing centred on an odd grid node so the
+    // board fits with room to walk around it.
+    const mapCenters = [[5, 5], [7, 5], [11, 5], [15, 5], [5, 15], [7, 15], [11, 15], [15, 15]];
+    const mapC = mapCenters[Math.floor(rnd() * mapCenters.length)];
+    const mapCX = mapC[0], mapCY = mapC[1];
+    openRoom(mapCX - 1, mapCY - 1, 3, 3);
+    const nearMapRoom = (x, y) => Math.abs(x - mapCX) <= 2 && Math.abs(y - mapCY) <= 2;
+
+    // The lobby's south wall carries the gear panel and must stay solid.
+    const forbiddenEdge = (ax, ay, bx, by) =>
+      (ax === 17 && ay === 11 && bx === 17 && by === 13) ||
+      (ax === 17 && ay === 13 && bx === 17 && by === 11);
+    const edgeKey = (ax, ay, bx, by) => ax + ',' + ay + '-' + bx + ',' + by;
+    const carved = new Set();
+    function carveEdge(ax, ay, bx, by){
+      open(ax, ay); open(bx, by);
+      if(ax === bx) open(ax, (ay + by) / 2);
+      else open((ax + bx) / 2, ay);
+      carved.add(edgeKey(ax, ay, bx, by));
+      carved.add(edgeKey(bx, by, ax, ay));
+    }
+    const visited = new Set();
+    const startX = 1, startY = 11;
+    visited.add(startX + ',' + startY);
+    open(startX, startY);
+    const stack = [[startX, startY]];
+    const dirs = [[2, 0], [-2, 0], [0, 2], [0, -2]];
+    while(stack.length){
+      const [ax, ay] = stack[stack.length - 1];
+      const opts = [];
+      for(const [dx, dy] of dirs){
+        const bx = ax + dx, by = ay + dy;
+        if(bx < 1 || bx > maxX || by < 1 || by > maxY) continue;
+        if(inCabinZone(bx, by) || inCabinZone(ax, ay)) continue;
+        if(visited.has(bx + ',' + by)) continue;
+        if(forbiddenEdge(ax, ay, bx, by)) continue;
+        opts.push([bx, by]);
+      }
+      if(!opts.length){ stack.pop(); continue; }
+      const [bx, by] = opts[Math.floor(rnd() * opts.length)];
+      carveEdge(ax, ay, bx, by);
+      visited.add(bx + ',' + by);
+      stack.push([bx, by]);
+    }
+    // Open a few loops so a wrong turn is not always a dead end.
+    for(let i = 0; i < 6; i++){
+      const ax = 1 + 2 * Math.floor(rnd() * ((maxX - 1) / 2 + 1));
+      const ay = 1 + 2 * Math.floor(rnd() * ((maxY - 1) / 2 + 1));
+      if(inCabinZone(ax, ay)) continue;
+      const horiz = rnd() < 0.5;
+      const bx = ax + (horiz ? 2 : 0), by = ay + (horiz ? 0 : 2);
+      if(bx < 1 || bx > maxX || by < 1 || by > maxY) continue;
+      if(inCabinZone(bx, by)) continue;
+      if(forbiddenEdge(ax, ay, bx, by)) continue;
+      if(carved.has(edgeKey(ax, ay, bx, by))) continue;
+      carveEdge(ax, ay, bx, by);
+    }
+
+    // Pick three dead-end corridor nodes for the gears.
+    const excluded = new Set([
+      startX + ',' + startY,
+      '17,11'
+    ]);
+    const neighbours = (x, y) => {
+      let n = 0;
+      if(m[y] && m[y][x - 1] === '.') n++;
+      if(m[y] && m[y][x + 1] === '.') n++;
+      if(m[y - 1] && m[y - 1][x] === '.') n++;
+      if(m[y + 1] && m[y + 1][x] === '.') n++;
+      return n;
+    };
+    let candidates = [];
+    for(let y = 1; y <= maxY; y += 2) for(let x = 1; x <= maxX; x += 2){
+      if(inCabinZone(x, y) || excluded.has(x + ',' + y) || nearMapRoom(x, y)) continue;
+      if(m[y][x] === '.' && neighbours(x, y) === 1) candidates.push({x: x + 0.5, y: y + 0.5});
+    }
+    if(candidates.length < 3){
+      for(let y = 1; y <= maxY; y += 2) for(let x = 1; x <= maxX; x += 2){
+        if(inCabinZone(x, y) || excluded.has(x + ',' + y) || nearMapRoom(x, y)) continue;
+        if(m[y][x] !== '.') continue;
+        if(candidates.some(c => Math.abs(c.x - (x + 0.5)) < 0.1 && Math.abs(c.y - (y + 0.5)) < 0.1)) continue;
+        candidates.push({x: x + 0.5, y: y + 0.5});
+      }
+    }
+    for(let i = candidates.length - 1; i > 0; i--){
+      const j = Math.floor(rnd() * (i + 1));
+      const tmp = candidates[i]; candidates[i] = candidates[j]; candidates[j] = tmp;
+    }
+    const gears = [];
+    for(const c of candidates){
+      if(gears.length >= 3) break;
+      if(gears.some(g => Math.hypot(g.x - c.x, g.y - c.y) < 5)) continue;
+      gears.push(c);
+    }
+    for(const c of candidates){
+      if(gears.length >= 3) break;
+      if(!gears.some(g => Math.abs(g.x - c.x) < 0.1 && Math.abs(g.y - c.y) < 0.1)) gears.push(c);
+    }
+
+    // Ceiling lights sampled evenly across the open corridors (skip the cabin,
+    // which gets its own lamp in generateStairFloor).
+    const openCells = [];
+    for(let y = 1; y < ROWS - 1; y++) for(let x = 1; x < COLS - 1; x++){
+      if(m[y][x] !== '.') continue;
+      if(x >= 18 && y >= 9 && y <= 12) continue;
+      openCells.push({x: x + 0.5, y: y + 0.5});
+    }
+    const step = Math.max(4, Math.ceil(openCells.length / 34));
+    const lights = [];
+    for(let i = Math.floor(step / 2); i < openCells.length; i += step) lights.push(openCells[i]);
+
+    return {map: m, gears: gears, big: true, mapSpot: {x: mapCX + 0.5, y: mapCY + 0.5}, lights: lights};
+  }
+
   /* ---------- room generation ---------- */
   function generateStairs(){
     // One flight per room: a half-storey climb inside a tall steel shaft.
@@ -688,10 +830,15 @@
     rush = {state:'done', t:1e9, x:-3, y:entryY, d:0, dir:1};
     amb = {state:'done', t:1e9, x:-3, y:entryY, d:0, dir:1, passes:0, total:0};
 
-    // One ceiling lamp per maze block, plus one inside the elevator cabin.
-    for(let by = 0; by < FLOOR_MAZE_N; by++) for(let bx = 0; bx < FLOOR_MAZE_N; bx++){
-      const c = floorBlockCenter(bx, by);
-      lights.push({x: c.x, y: c.y, h: 0, level: 0, dim: 0.72});
+    // One ceiling lamp per maze block (or sampled corridor cell), plus one
+    // inside the elevator cabin.
+    if(layout.big && layout.lights){
+      for(const l of layout.lights) lights.push({x: l.x, y: l.y, h: 0, level: 0, dim: 0.72});
+    }else{
+      for(let by = 0; by < FLOOR_MAZE_N; by++) for(let bx = 0; bx < FLOOR_MAZE_N; bx++){
+        const c = floorBlockCenter(bx, by);
+        lights.push({x: c.x, y: c.y, h: 0, level: 0, dim: 0.72});
+      }
     }
     lights.push({x: 19.5, y: 11.0, h: 0, level: 0, dim: 0.86});
 
@@ -1280,7 +1427,18 @@
   // the landing/flight wording now that the stair HUD wrapper is installed.
   try{ hud(); }catch(e){}
 
+  window.TNEChaosActive = function(){
+    try{
+      return !!(started && !dead && !menuOn && !paused && !preloading && !(intro && intro.on) &&
+        !window.r3Cutscene && stairChapter(room) && !stairsEnded && !elevRide && !elevSwitching);
+    }catch(e){ return false; }
+  };
+
   window.StairsChapter = {first:STAIR_FIRST, last:STAIR_LAST, landings:STAIR_LANDINGS,
     x0:STAIR_X0, x1:STAIR_X1,
+    groundAt:function(x, z){
+      if(!stairChapter(room) || stairFloorRoom(room)) return 0;
+      return stairGroundAt(x, z);
+    },
     isRoom:function(n){ return typeof n === 'number' && n >= STAIR_FIRST && n <= STAIR_LAST; }};
 })();

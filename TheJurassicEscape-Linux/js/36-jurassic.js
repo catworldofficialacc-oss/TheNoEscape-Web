@@ -689,10 +689,16 @@
   }
 
   /* ------------------------------------------------------- Frank attacks */
+  function jFrankMul(mode){ return mode < 0 ? .55 : (mode > 0 ? 1.8 : 1); }
+  function jRollAttackCycle(){
+    const m = (window.TNEMods && TNEMods.get().frankMode) || 0;
+    const f = jFrankMul(m);
+    return rand(J.attackMin * f, J.attackMax * f);
+  }
   function jResetAttack(){
     jAttack.frank = null;
     jAttack.state = 'cooldown';
-    jAttack.t = rand(J.attackMin, J.attackMax);
+    jAttack.t = jRollAttackCycle();
     jAttack.from = null;
     jAttack.hit = false;
     jAttack.done = false;
@@ -890,7 +896,7 @@
     jAttack.t = J.growlDur;
     // Arrival-to-arrival spacing is 30–60 s: the cooldown after he leaves is
     // the remainder of this cycle once growl, strike and leave are subtracted.
-    jAttack.cycle = rand(J.attackMin, J.attackMax);
+    jAttack.cycle = jRollAttackCycle();
     jAttack.from = {x: best.group.position.x, y: best.group.position.y, z: best.group.position.z};
     jAttack.hit = false;
     jAttack.done = false;
@@ -975,7 +981,7 @@
       if(A.t <= 0) jStartGrowl();
       return;
     }
-    if(!f){ A.state = 'cooldown'; A.t = rand(J.attackMin, J.attackMax); return; }
+    if(!f){ A.state = 'cooldown'; A.t = jRollAttackCycle(); return; }
 
     const g = f.group;
     const dx = player.x - g.position.x, dz = player.y - g.position.z;
@@ -1040,7 +1046,7 @@
       if(A.t <= 0){
         jGrowlStop();
         A.state = 'cooldown';
-        const cycle = A.cycle || rand(J.attackMin, J.attackMax);
+        const cycle = A.cycle || jRollAttackCycle();
         A.t = Math.max(1, cycle - J.growlDur - J.strikeDur - J.leaveDur);
         A.frank = null;
         A.cycle = 0;
@@ -2330,6 +2336,19 @@
       if(jGiant.state === 'chase'){ jGiantTrip(); return true; }
       return false;
     },
+    chaosGiant: function(){
+      try{
+        if(!jBuilt || jDone || jCaught || dead || !started || menuOn || paused) return false;
+        if(jCross < 1 || jCross > GIANT.tripCross) return false;
+        if(jGiant.state === 'chase' || jGiant.state === 'tripped') return false;
+        if(typeof window.JurassicEnding !== 'undefined' && window.JurassicEnding &&
+           window.JurassicEnding.stage && window.JurassicEnding.stage !== 'idle') return false;
+        if(jGiant.state === 'done') jGiantResetRun(false);
+        jGiant.spawnCross = (jCross >= GIANT.firstCross && jCross <= GIANT.lastStartCross) ? jCross : GIANT.firstCross;
+        jGiantBeginChase();
+        return true;
+      }catch(e){ return false; }
+    },
     get attack(){ return {state:jAttack.state, t:jAttack.t, hit:jAttack.hit, cycle:jAttack.cycle || 0, frank:jAttack.frank ? jFranks.indexOf(jAttack.frank) : -1}; },
     get tables(){ return jTables.map(t=>({x:t.x, z:t.z})); },
     get franks(){ return jFranks.map(f=>({x:f.group.position.x, y:f.group.position.y, z:f.group.position.z, baseY:f.baseY})); },
@@ -2349,6 +2368,26 @@
     rebuild: jGenerate
   };
 
+  window.TNEChaosActive = function(){
+    try{
+      return !!(jActive && jBuilt && started && !dead && !menuOn && !paused && !jDone && !jCaught &&
+        !(typeof intro !== 'undefined' && intro && intro.on) &&
+        !(window.JurassicEnding && window.JurassicEnding.stage && window.JurassicEnding.stage !== 'idle'));
+    }catch(e){ return false; }
+  };
+
   jExit = jExitFor(1, -1);
   try{ if(typeof hud === 'function') hud(); }catch(e){}
+  try{
+    if(window.TNEMods && TNEMods.onChange){
+      TNEMods.onChange(function(m, prev){
+        if(!prev || m.frankMode === prev.frankMode) return;
+        const r = jFrankMul(m.frankMode) / jFrankMul(prev.frankMode);
+        if(jAttack && typeof jAttack.t === 'number' && isFinite(jAttack.t)){
+          if(jAttack.state === 'cooldown') jAttack.t *= r;
+          if(jAttack.cycle) jAttack.cycle *= r;
+        }
+      });
+    }
+  }catch(e){}
 })();

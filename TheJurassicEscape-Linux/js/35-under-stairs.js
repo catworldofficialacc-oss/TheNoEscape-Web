@@ -838,8 +838,9 @@
     _usPrevUpdate(dt);
 
     if(usActive){
-      // The stairwell has its own lamps; keep the room-light failure grade off.
-      try{ window.u32Dark = 0; }catch(e){}
+      // The stairwell has its own lamps; keep the room-light failure grade off,
+      // except while a Chaos Mode blackout is active.
+      if(!window.__tneChaosDark){ try{ window.u32Dark = 0; }catch(e){} }
       if(crats.length){ crats = []; crP = 0; crTouchT = 0; }
       for(const d of usDoors){
         d.o += ((d.open ? 1 : 0) - d.o) * Math.min(1, dt * 8);

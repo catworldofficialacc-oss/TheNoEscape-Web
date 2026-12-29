@@ -182,6 +182,62 @@
       desc:'You survived a floor from the Follower for the first time',
       icon:'F',
       cls:'ambush'
+    },
+    noescape_nightmare: {
+      id:'noescape_nightmare',
+      name:'The Nightmare Escape',
+      desc:'You won The No Escape with every modifier at its hardest, including Chaos Mode',
+      icon:'N',
+      cls:'horrid'
+    },
+    noescape_chaos: {
+      id:'noescape_chaos',
+      name:'The Way to Hell',
+      desc:'You won The No Escape in Chaos Mode',
+      icon:'H',
+      cls:'chaos'
+    },
+    under_chaos: {
+      id:'under_chaos',
+      name:'The Under Hell',
+      desc:'You won The Underneath in Chaos Mode',
+      icon:'H',
+      cls:'chaos'
+    },
+    under_nightmare: {
+      id:'under_nightmare',
+      name:'Underneath Nightmares',
+      desc:'You won The Underneath with every modifier at its hardest, including Chaos Mode',
+      icon:'N',
+      cls:'horrid'
+    },
+    stairs_chaos: {
+      id:'stairs_chaos',
+      name:'Stairwell to Hell',
+      desc:'You won The Stairs in Chaos Mode',
+      icon:'H',
+      cls:'chaos'
+    },
+    stairs_nightmare: {
+      id:'stairs_nightmare',
+      name:'Stairs are Nightmares',
+      desc:'You won The Stairs with every modifier at its hardest, including Chaos Mode',
+      icon:'N',
+      cls:'horrid'
+    },
+    jurassic_chaos: {
+      id:'jurassic_chaos',
+      name:'Jurassic Hell',
+      desc:'You won The Jurassic Escape in Chaos Mode',
+      icon:'H',
+      cls:'chaos'
+    },
+    jurassic_nightmare: {
+      id:'jurassic_nightmare',
+      name:'Nightmares of Franks',
+      desc:'You won The Jurassic Escape with every modifier at its hardest, including Chaos Mode',
+      icon:'N',
+      cls:'horrid'
     }
   };
 
@@ -486,4 +542,36 @@
       window.BuddyUnlocks._setStore(window.__buddyUnlocksLoaded);
     }
   }catch{}
+
+  /* ---------- chaos / nightmare win achievements ---------- */
+  function checkWinAchievements(chapterId){
+    try{
+      var modsApi = window.TNEMods;
+      if(!modsApi || typeof modsApi.chaosActive !== 'function') return;
+      var map = {
+        noescape: ['noescape_chaos', 'noescape_nightmare'],
+        under: ['under_chaos', 'under_nightmare'],
+        stairs: ['stairs_chaos', 'stairs_nightmare'],
+        jurassic: ['jurassic_chaos', 'jurassic_nightmare']
+      };
+      var ids = map[chapterId];
+      if(!ids) return;
+      if(modsApi.chaosActive()) unlock(ids[0]);
+      if(typeof modsApi.nightmareActive === 'function' && modsApi.nightmareActive()) unlock(ids[1]);
+    }catch(e){}
+  }
+  window.Achievements.checkChapterWin = checkWinAchievements;
+  try{
+    if(typeof window.markSeriesComplete === 'function' && !window.markSeriesComplete.__tneAchWrapped){
+      var _tneOrigMark = window.markSeriesComplete;
+      var _tneWrappedMark = function(id){
+        var r = _tneOrigMark.apply(this, arguments);
+        try{ checkWinAchievements(id); }catch(e){}
+        return r;
+      };
+      _tneWrappedMark.__tneAchWrapped = true;
+      window.markSeriesComplete = _tneWrappedMark;
+    }
+  }catch(e){}
+
 })();

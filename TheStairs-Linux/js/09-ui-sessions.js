@@ -68,9 +68,10 @@ function menuSay(t){$("menuStatus").textContent=t||""}
 function readSlot(i){try{return JSON.parse(localStorage.getItem(SESS_KEY+i)||"null")}catch(err){return null}}
 function renderMenu(){
   $("menuMeta").textContent="Coins from all sessions: "+coins+"  |  Sessions: "+slotsUnlocked+"  |  Gold this run: "+gold+"  |  Autosave: slot "+(activeSlot||"off");
+  const modInfo=(ss)=>{try{const a=ss&&ss.mods&&window.TNEMods?TNEMods.activeList(ss.mods):[];return a.length?" · Mods: "+a.join(", "):""}catch(e){return ""}};
   let html="";
   for(let i=1;i<=slotsUnlocked;i++){
-    const s=readSlot(i),info=s?("Landing "+stairLanding(s.room||STAIR_FIRST)+" · Gold "+(s.gold||0)+" · "+new Date(s.saved||0).toLocaleString()):"Empty slot";
+    const s=readSlot(i),info=s?("Landing "+stairLanding(s.room||STAIR_FIRST)+" · Gold "+(s.gold||0)+" · "+new Date(s.saved||0).toLocaleString()+modInfo(s)):"Empty slot";
     html+='<div class="session'+(activeSlot===i?' active':'')+'"><b>SESSION '+i+'</b><div class="info">'+info+'</div>'+
       '<button onclick="saveSession('+i+')">Save</button>'+
       '<button onclick="loadSession('+i+')"'+(s?"":" disabled")+'>Load</button>'+
@@ -79,9 +80,10 @@ function renderMenu(){
   $("sessionGrid").innerHTML=html;
   const b=$("buyBtn");b.disabled=coins<1000;b.textContent="Buy session — 1000 coins (you have "+coins+")";
   $("menuBackBtn").textContent=menuFromTitle?"BACK":"RESUME";
+  try{if(window.TNEMods)TNEMods.renderSummary()}catch(e){}
 }
 function serializeState(){
-  return{v:1,saved:Date.now(),room,minRoom,gold,hasCross,pickaxes,cross:{...cross},flashCharge,flashOn,flashAnim,flashAnimDir,held,introSeen,
+  return{v:1,saved:Date.now(),mods:(window.TNEMods?TNEMods.get():null),room,minRoom,gold,hasCross,pickaxes,cross:{...cross},flashCharge,flashOn,flashAnim,flashAnimDir,held,introSeen,
     stairFloorCarried:(window.StairsFloors?window.StairsFloors.carried:0),
     nextRush,nextAmb,rushRuns,ambRuns,crP,crTouchT,player:{...player},rush:{...rush},amb:{...amb},current:snapshotRoom(),
     cache:[...roomCache].map(([k,v])=>[k,v]),encounterDone:[...encounterDone],
@@ -90,6 +92,7 @@ function serializeState(){
 }
 function applyState(s){
   if(!s||!s.current)throw new Error("Invalid save");
+  if(window.TNEMods)TNEMods.apply(s.mods);
   room=s.room||STAIR_FIRST;minRoom=s.minRoom||STAIR_FIRST;gold=s.gold||0;hasCross=!!s.hasCross;pickaxes=Math.max(0,+s.pickaxes||0);cross={...cross,...(s.cross||{})};
   flashCharge=typeof s.flashCharge==="number"?s.flashCharge:1;flashOn=s.flashOn!==false;
   flashAnim=s.flashAnim||0;flashAnimDir=s.flashAnimDir||1;held=s.held||"flash";

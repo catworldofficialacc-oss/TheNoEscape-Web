@@ -516,17 +516,22 @@ function u150UpdateGiant(dt){
     //  - far or behind it: silent
     const f=u150Facing();
     const behind=!!(f&&((px-giant.x)*f.x+(py-giant.y)*f.y)<0);
+    const _gh=(window.TNEMods&&TNEMods.get().giantHear)||0;
+    const _hrMul=_gh>0?1.8:1;
+    const _near=U150_NEAR*_hrMul,_far=U150_FAR*_hrMul,_extra=U150_HEAR_EXTRA*_hrMul;
     let heard=false;
-    if(behind||crouching)heard=false;
-    else if(dist<=U150_NEAR)heard=true;
-    else if(dist<=U150_FAR)heard=noise;
-    if(!heard&&!behind&&!crouching&&dist<=U150_FAR+U150_HEAR_EXTRA&&noise&&sprinting)heard=true;
+    if(_gh<0)heard=false;
+    else if(crouching)heard=_gh>0&&!behind&&dist<=_near*.45;
+    else if(behind)heard=_gh>0&&dist<=_near;
+    else if(dist<=_near)heard=true;
+    else if(dist<=_far)heard=noise;
+    if(!heard&&_gh>=0&&!behind&&!crouching&&dist<=_far+_extra&&noise&&sprinting)heard=true;
 
     const was=giant.mode;
     if(giant.grace>0){giant.mode="patrol";giant.target=null;giant.heardT=0}
     else if(heard){giant.mode="chase";giant.target={x:px,y:py};giant.heardT=6.5;giant.repathT=0}
     else if(giant.mode==="chase"){
-      if(!behind&&noise&&!crouching){giant.target={x:px,y:py};giant.heardT=6.5}
+      if(_gh>=0&&((!behind&&noise&&!crouching)||(_gh>0&&!behind&&noise&&crouching&&dist<=_near*.45)||(_gh>0&&behind&&noise&&!crouching&&dist<=_near))){giant.target={x:px,y:py};giant.heardT=6.5}
       else giant.heardT-=dt;
       if(giant.heardT<=0){giant.mode="patrol";giant.target=null;giant.waypoints=[];giant.repathT=0}
     }

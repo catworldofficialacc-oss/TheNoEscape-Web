@@ -27,55 +27,34 @@
   const SPAWN = { x:25, z:17.5, yaw:-Math.PI/2 };
   const DK_HOME = { x:25, z:8.2 }, DK_PUSHED = { x:20.6, z:8.5 };
   const BR_HOME = { x:29.6, z:9.9 }, BR_ENTRY = { x:39.5, z:13.8 };
-  const HALL_COUNT = 20, HALL_LEN = 25, HALL_W = 5, HALL_H = 6.2, HALL_Z = 37.5;
-  const HALL_DIRS = ['W','W','N','W','W','S','W','W','N','W','W','S','W','W','N','W','W','S','W','W'];
+  const HALL_LEN = 25, HALL_W = 5, HALL_H = 6.2, HALL_Z = 37.5;
+  const HALL_PATTERN = ['W','W','N','W','W','S'];
   const HALL_VEC = { W:{x:-1,z:0}, E:{x:1,z:0}, N:{x:0,z:-1}, S:{x:0,z:1} };
-  const HALL_PTS = [{ x:0, z:HALL_Z }];
-  const HALL_SEGS = [];
-  for(let hi = 0; hi < HALL_COUNT; hi++){
-    const d = HALL_VEC[HALL_DIRS[hi]], a = HALL_PTS[hi];
-    const b = { x: a.x + d.x * HALL_LEN, z: a.z + d.z * HALL_LEN };
-    HALL_PTS.push(b);
-    HALL_SEGS.push({ i:hi, ax:a.x, az:a.z, bx:b.x, bz:b.z, dx:d.x, dz:d.z, dir:HALL_DIRS[hi] });
-  }
-  const HALL_END = HALL_PTS[HALL_COUNT];
-  const HALL_END_X = HALL_END.x, HALL_END_Z = HALL_END.z;
-  const PATH_LEN = HALL_COUNT * HALL_LEN;
+  let HALL_COUNT = 20, HALL_DIRS = [], HALL_PTS = [], HALL_SEGS = [];
+  let HALL_END = null, HALL_END_X = 0, HALL_END_Z = 0, PATH_LEN = 0;
   const STUB_LEN = 18;
   const FAKE_DOOR_DIST = 4.6, TRAP_TIME = 4.9;
   // Every 4-way junction gets sealed on all four hallway mouths for 2 seconds
   // by Darklight; Brightlight then shatters the PATH BLOCKED walls.
   const JUNCTION_BLOCK_TIME = 2.0, JUNCTION_BLOCK_R = 2.05;
-  const JUNCTION_BLOCK = [];
-  for(let j = 1; j < HALL_COUNT; j++) JUNCTION_BLOCK.push({ joint: j, used: false, active: false, broke: false, t: 0, breakT: 0, group: null, walls: [] });
+  let JUNCTION_BLOCK = [];
   // Every junction is a 4-way intersection. The wrong directions are full
   // false hallways ending at fake white doors; walk into a fake door and a red
   // cage traps the player in that hallway for Darklight to torture (bad ending).
   //  - turns: the straight-ahead "main" direction is fake, and the unused
   //    side direction is fake too, so only one side turn is the real route
   //  - straights: both side branches are fake, so keep going straight
-  const HALL_STUBS = [];
-  (function(){
-    const OPP = { W:'E', E:'W', N:'S', S:'N' };
-    for(let j = 1; j < HALL_COUNT; j++){
-      const p = HALL_PTS[j], din = HALL_DIRS[j - 1], dout = HALL_DIRS[j];
-      let dirs;
-      if(din === dout){
-        const sideA = (din === 'W' || din === 'E') ? 'N' : 'W';
-        dirs = [sideA, OPP[sideA]];
-      }else{
-        dirs = [din, OPP[dout]];
-      }
-      for(const dir of dirs){
-        const dv = HALL_VEC[dir];
-        HALL_STUBS.push({ joint:j, x:p.x, z:p.z, dir, dx:dv.x, dz:dv.z });
-      }
-    }
-  })();
-  // Interior rectangles for the corridor union. Main hallway rects are extended
-  // 2.5 units into each interior joint so L-corners fill out as clean 5x5 rooms.
-  const HALL_RECTS = [];
-  const HALL_STUB_RECTS = [];
+  let HALL_STUBS = [];
+  let HALL_RECTS = [], HALL_STUB_RECTS = [];
+  const HALL_DOOR_RECT = { x0: -1, x1: 1.6, z0: HALL_Z - HALL_W / 2, z1: HALL_Z + HALL_W / 2 };
+  // wall-mounted bomb pickups, one per selected hallway
+  let BOMB_SPOTS = [];
+  // Ending staircase / big room / white-door landing live in their own
+  // detached space so the hallway grid stays compact and conflict-free.
+  const ARENA_OX = -420, ARENA_OZ = 0;
+  const ARENA_FLOOR_Y = 4.0;
+  const ARENA_BOMB_COUNT = 20;
+  const ARENA_DARK_Z = 8;
   function rectOfSegment(seg, extStart, extEnd){
     const x1 = seg.ax - seg.dx * extStart, z1 = seg.az - seg.dz * extStart;
     const x2 = seg.bx + seg.dx * extEnd, z2 = seg.bz + seg.dz * extEnd;
@@ -83,43 +62,6 @@
     if(seg.dx !== 0) return { x0: Math.min(x1, x2), x1: Math.max(x1, x2), z0: seg.az - hw, z1: seg.az + hw };
     return { x0: seg.ax - hw, x1: seg.ax + hw, z0: Math.min(z1, z2), z1: Math.max(z1, z2) };
   }
-  for(let hi = 0; hi < HALL_COUNT; hi++){
-    HALL_RECTS.push(rectOfSegment(HALL_SEGS[hi], hi > 0 ? HALL_W / 2 : 0, hi < HALL_COUNT - 1 ? HALL_W / 2 : 0));
-  }
-  for(const st of HALL_STUBS){
-    const fx = st.x + st.dx * (HALL_W / 2), fz = st.z + st.dz * (HALL_W / 2);
-    const ex = fx + st.dx * STUB_LEN, ez = fz + st.dz * STUB_LEN;
-    const hw = HALL_W / 2;
-    st.face = { x: fx, z: fz };
-    st.end = { x: ex, z: ez };
-    // start 1 unit back inside the junction so the padded walkable union has
-    // no seam between the junction and the false hallway mouth
-    const rx0 = fx - st.dx * 1.0, rz0 = fz - st.dz * 1.0;
-    st.rect = st.dx !== 0
-      ? { x0: Math.min(rx0, ex), x1: Math.max(rx0, ex), z0: st.z - hw, z1: st.z + hw }
-      : { x0: st.x - hw, x1: st.x + hw, z0: Math.min(rz0, ez), z1: Math.max(rz0, ez) };
-    HALL_STUB_RECTS.push(st.rect);
-  }
-  const HALL_DOOR_RECT = { x0: -1, x1: 1.6, z0: HALL_Z - HALL_W / 2, z1: HALL_Z + HALL_W / 2 };
-  // wall-mounted bomb pickups, one per selected hallway
-  const BOMB_SPOTS = [
-    { seg:0, t:8.0, side:1 },
-    { seg:2, t:7.5, side:-1 },
-    { seg:4, t:7.5, side:1 },
-    { seg:6, t:7.5, side:-1 },
-    { seg:8, t:7.5, side:1 },
-    { seg:10, t:7.5, side:-1 },
-    { seg:12, t:7.5, side:1 },
-    { seg:14, t:7.5, side:-1 },
-    { seg:16, t:7.5, side:1 },
-    { seg:18, t:7.5, side:-1 }
-  ];
-  // Ending staircase / big room / white-door landing live in their own
-  // detached space so the 20-hallway grid stays compact and conflict-free.
-  const ARENA_OX = -420, ARENA_OZ = 0;
-  const ARENA_FLOOR_Y = 4.0;
-  const ARENA_BOMB_COUNT = 20;
-  const ARENA_DARK_Z = 8;
   function pathPointAt(s){
     s = Math.max(0, Math.min(PATH_LEN, s));
     let i = Math.min(HALL_COUNT - 1, Math.floor(s / HALL_LEN));
@@ -147,15 +89,77 @@
     for(const r of HALL_STUB_RECTS) if(inShrunkRect(r, x, z, pad)) return true;
     return inShrunkRect(HALL_DOOR_RECT, x, z, pad);
   }
-  const BARRIER_S = 4 * HALL_LEN + HALL_LEN / 2;
-  const BARRIER_PT = pathPointAt(BARRIER_S);
-  const BARRIER_X = BARRIER_PT.x, BARRIER_Z = BARRIER_PT.z;
-  const HALL_ACTOR_SC = .46;
-  // Darklight is faster than the player's 5.2 sprint: bombs are the only way
-  // to slow him down enough to survive the twenty hallways.
-  const CHASE_BASE = 6.2, CHASE_RAMP = .035, CHASE_MAX = 7.2;
-  const BOMB_TAKE_DIST = 3.0, BOMB_SPEED = 16.5, BOMB_COOLDOWN = .38, BOMB_SLOW = 3.4, BOMB_KNOCKBACK = 4.5;
-  const DOOR_AT = { x: HALL_END_X, z: HALL_END_Z };
+  let BARRIER_S = 0, BARRIER_PT = null, BARRIER_X = 0, BARRIER_Z = 0;
+  let DOOR_AT = { x: 0, z: 0 };
+  function rebuildHallData(count){
+    HALL_COUNT = Math.max(2, count | 0);
+    HALL_DIRS = [];
+    for(let i = 0; i < HALL_COUNT; i++) HALL_DIRS.push(HALL_PATTERN[i % HALL_PATTERN.length]);
+    // The stairwell entrance is always at the end of a westward hallway.
+    if(HALL_DIRS[HALL_COUNT - 1] !== 'W') HALL_DIRS[HALL_COUNT - 1] = 'W';
+    HALL_PTS = [{ x:0, z:HALL_Z }];
+    HALL_SEGS = [];
+    for(let hi = 0; hi < HALL_COUNT; hi++){
+      const d = HALL_VEC[HALL_DIRS[hi]], a = HALL_PTS[hi];
+      const b = { x: a.x + d.x * HALL_LEN, z: a.z + d.z * HALL_LEN };
+      HALL_PTS.push(b);
+      HALL_SEGS.push({ i:hi, ax:a.x, az:a.z, bx:b.x, bz:b.z, dx:d.x, dz:d.z, dir:HALL_DIRS[hi] });
+    }
+    HALL_END = HALL_PTS[HALL_COUNT];
+    HALL_END_X = HALL_END.x; HALL_END_Z = HALL_END.z;
+    PATH_LEN = HALL_COUNT * HALL_LEN;
+    JUNCTION_BLOCK = [];
+    for(let j = 1; j < HALL_COUNT; j++) JUNCTION_BLOCK.push({ joint: j, used: false, active: false, broke: false, t: 0, breakT: 0, group: null, walls: [] });
+    HALL_STUBS = [];
+    const OPP = { W:'E', E:'W', N:'S', S:'N' };
+    for(let j = 1; j < HALL_COUNT; j++){
+      const p = HALL_PTS[j], din = HALL_DIRS[j - 1], dout = HALL_DIRS[j];
+      let dirs;
+      if(din === dout){
+        const sideA = (din === 'W' || din === 'E') ? 'N' : 'W';
+        dirs = [sideA, OPP[sideA]];
+      }else{
+        dirs = [din, OPP[dout]];
+      }
+      for(const dir of dirs){
+        const dv = HALL_VEC[dir];
+        HALL_STUBS.push({ joint:j, x:p.x, z:p.z, dir, dx:dv.x, dz:dv.z });
+      }
+    }
+    HALL_RECTS = [];
+    HALL_STUB_RECTS = [];
+    for(let hi = 0; hi < HALL_COUNT; hi++){
+      HALL_RECTS.push(rectOfSegment(HALL_SEGS[hi], hi > 0 ? HALL_W / 2 : 0, hi < HALL_COUNT - 1 ? HALL_W / 2 : 0));
+    }
+    for(const st of HALL_STUBS){
+      const fx = st.x + st.dx * (HALL_W / 2), fz = st.z + st.dz * (HALL_W / 2);
+      const ex = fx + st.dx * STUB_LEN, ez = fz + st.dz * STUB_LEN;
+      const hw = HALL_W / 2;
+      st.face = { x: fx, z: fz };
+      st.end = { x: ex, z: ez };
+      const rx0 = fx - st.dx * 1.0, rz0 = fz - st.dz * 1.0;
+      st.rect = st.dx !== 0
+        ? { x0: Math.min(rx0, ex), x1: Math.max(rx0, ex), z0: st.z - hw, z1: st.z + hw }
+        : { x0: st.x - hw, x1: st.x + hw, z0: Math.min(rz0, ez), z1: Math.max(rz0, ez) };
+      HALL_STUB_RECTS.push(st.rect);
+    }
+    BOMB_SPOTS = [];
+    for(let seg = 0, side = 1; seg < HALL_COUNT - 1; seg += 2, side = -side){
+      BOMB_SPOTS.push({ seg: seg, t: seg === 0 ? 8.0 : 7.5, side: side });
+    }
+    BARRIER_S = 4 * HALL_LEN + HALL_LEN / 2;
+    BARRIER_PT = pathPointAt(BARRIER_S);
+    BARRIER_X = BARRIER_PT.x; BARRIER_Z = BARRIER_PT.z;
+    DOOR_AT = { x: HALL_END_X, z: HALL_END_Z };
+  }
+  rebuildHallData(20);
+  function hallCountForMods(){
+    const m = (window.TNEMods && TNEMods.get && TNEMods.get().darkHalls) || 0;
+    return m < 0 ? 12 : (m > 0 ? 28 : 20);
+  }
+  function hallCountWord(n){
+    return n === 12 ? 'twelve' : (n === 28 ? 'twenty-eight' : String(n));
+  }
   const DLG = [
     { t:0.00, who:'DARKLIGHT', line:'Did you really think that you could escape this place, there is no escape', tone:'dark', dur:3.2 },
     { t:3.30, who:'DARKLIGHT', line:'HAHAHAHAHAHAHAHAHAA.', tone:'dark', dur:2.7 },
@@ -1293,7 +1297,7 @@
     }
     bx(P, M.steel, .1, HALL_H + .1, HALL_Z, .34, .26, HALL_W + .4);
     bx(P, M.hazard, .16, HALL_H - .14, HALL_Z, .12, .26, HALL_W - .2);
-    addSign(P, 'WHITE DOOR\n20 HALLWAYS', 'stencil', .02, 5.15, HALL_Z, 4.3, 1.35, Math.PI / 2);
+    addSign(P, 'WHITE DOOR\n' + HALL_COUNT + ' HALLWAYS', 'stencil', .02, 5.15, HALL_Z, 4.3, 1.35, Math.PI / 2);
 
     // Corridor shell from the union of real hallway + false-hallway rectangles.
     const CELL = .5;
@@ -3788,8 +3792,8 @@
       if(et){
         const line = '\u201c' + WHITE_RETURN_LINE + '\u201d';
         et.textContent = cardReason === 'panic'
-          ? 'You ran twenty hallways, climbed into the final room, destroyed Darklight with twenty bombs and went downstairs to the white door. You throw yourself around the white room — but it was never empty. Darklight rises out of the white and says: ' + line + ' There is no escape. ' + tail
-          : 'You ran twenty hallways, climbed into the final room, destroyed Darklight with twenty bombs and went downstairs to the white door. In the white room Darklight rises again and says: ' + line + ' There is no escape. ' + tail;
+          ? 'You ran ' + hallCountWord(HALL_COUNT) + ' hallways, climbed into the final room, destroyed Darklight with twenty bombs and went downstairs to the white door. You throw yourself around the white room — but it was never empty. Darklight rises out of the white and says: ' + line + ' There is no escape. ' + tail
+          : 'You ran ' + hallCountWord(HALL_COUNT) + ' hallways, climbed into the final room, destroyed Darklight with twenty bombs and went downstairs to the white door. In the white room Darklight rises again and says: ' + line + ' There is no escape. ' + tail;
       }
       if(cont) cont.style.display = 'none';
       if(ask){ ask.style.display = 'none'; ask.textContent = 'Continue?'; }
@@ -3856,9 +3860,24 @@
     if(ov) ov.classList.remove('jeBad');
   }
 
+  function syncHallLayoutForMods(){
+    const want = hallCountForMods();
+    if(want === HALL_COUNT) return;
+    rebuildHallData(want);
+    while(fxRoom.children.length) fxRoom.remove(fxRoom.children[0]);
+    solids.length = 0;
+    bombPickups.length = 0;
+    bombFxGroup = null;
+    barrierGroup = null; barrierLight = null; barrierPieces.length = 0; barrierSealMeshes.length = 0;
+    barrierActive = true; barrierStarted = false; barrierBroken = false; barrierEventT = 0; barrierBurstT = 0;
+    roomBuilt = false;
+    resetTrapState();
+    resetJunctionBlocks();
+  }
   function begin(){
     ensureDom();
     buildActors();
+    syncHallLayoutForMods();
     buildFinalRoom();
     buildArena();
     buildWhiteRoom();

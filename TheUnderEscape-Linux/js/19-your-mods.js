@@ -319,14 +319,18 @@ function updateGiant(dt){
   giant.age+=dt;
   giant.grace=Math.max(0,(giant.grace||0)-dt);
   const guarded=giant.grace>0;
+  const _gh=(window.TNEMods&&TNEMods.get().giantHear)||0;
+  const _hr=LIB_HEARING_RANGE*(_gh>0?1.8:1);
+  const _gd=Math.hypot(px-giant.x,py-giant.y);
   const noisy=!!moving&&!crouching&&!hidden;
+  const _soft=_gh>0&&!!moving&&!hidden&&crouching&&_gd<_hr*.45;
   const was=giant.mode;
   if(guarded){
     giant.mode="patrol";giant.target=null;giant.heardT=0;
-  }else if(noisy&&Math.hypot(px-giant.x,py-giant.y)<LIB_HEARING_RANGE){
+  }else if(_gh>=0&&(noisy||_soft)&&_gd<_hr){
     giant.mode="chase";giant.target={x:px,y:py};giant.heardT=4.5;giant.repathT=0;
   }else if(giant.mode==="chase"){
-    if(noisy){giant.target={x:px,y:py};giant.heardT=4.5}
+    if(_gh>=0&&(noisy||_soft)){giant.target={x:px,y:py};giant.heardT=4.5}
     else giant.heardT-=dt;
     if(giant.heardT<=0){giant.mode="patrol";giant.target=null;giant.waypoints=[];giant.repathT=0}
   }
